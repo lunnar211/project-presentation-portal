@@ -19,11 +19,14 @@ td input{padding:6px;font-size:13px}td input[type=checkbox]{width:auto}</style><
 <label>Class Code</label><input id="classCode" placeholder="Example: 5NG-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase">
 <p><button onclick="unlockSection()">🔓 Open My Class</button></p><p id="gateMsg"></p></div>
 <div class="card" id="entryCard" style="display:none"><h2 style="margin-top:0">✍️ Student Entry — enter your presentation</h2>
-<p class="small">1) Select class and section above. 2) Select your name — your roll number and topic will come automatically. 3) Paste your <b>Gamma presentation link</b> and submit. Handwritten A4 project bring to school and submit by hand.</p>
+<p class="small">1) Select class and section above. 2) Select your name — your roll number and topic will come automatically. 3) Paste your <b>Gamma presentation link</b> <b>OR</b> upload your <b>presentation file / PDF</b> (both also ok) and submit. Handwritten A4 project bring to school and submit by hand.</p>
 <label>Your Name</label><select id="stu"></select>
 <div class="grid"><div><label>Roll Number</label><input id="roll" readonly></div>
 <div><label>Your Topic</label><input id="topic" readonly></div></div>
-<label>Gamma Presentation Link (gamma.app)</label><input id="link" placeholder="https://gamma.app/docs/...">
+<label>Option 1 — Gamma Presentation Link (gamma.app)</label><input id="link" placeholder="https://gamma.app/docs/...">
+<label>Option 2 — Upload Presentation File / PDF (max 5 MB)</label>
+<input id="presFile" type="file" accept=".pdf,.ppt,.pptx,.doc,.docx,.jpg,.jpeg,.png">
+<p class="small">PDF, PowerPoint (PPT/PPTX), Word (DOC/DOCX) or photo (JPG/PNG) — maximum <b>5 MB</b>. Gamma link, file, or both — any one is enough.</p>
 <label>Presentation Title</label><input id="title" placeholder="Write your presentation title">
 <div class="grid"><div><label>Phone Number</label><input id="phone" inputmode="tel" placeholder="98XXXXXXXX"></div>
 <div><label>Address</label><input id="address" placeholder="Village / Tole, Ward"></div></div>
@@ -44,12 +47,12 @@ td input{padding:6px;font-size:13px}td input[type=checkbox]{width:auto}</style><
 <p class="small ok">✅ Logged in as karkimadan48@gmail.com <button class="alt" onclick="adminLogout()">Logout</button></p>
 <div class="grid">
 <div><label>Class</label><select id="fClass" onchange="renderAdmin()"><option value="">All Classes</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
-<div><label>Status</label><select id="fStatus" onchange="renderAdmin()"><option value="">All Students</option><option value="completed">✅ Completed (Gamma + A4)</option><option value="gamma">Presentation Link Submitted</option><option value="a4">A4 Project Submitted</option><option value="presented">Presentation Done</option><option value="not">❌ Not Submitted</option><option value="incomplete">⚠️ Incomplete</option></select></div>
+<div><label>Status</label><select id="fStatus" onchange="renderAdmin()"><option value="">All Students</option><option value="completed">✅ Completed (Presentation + A4)</option><option value="gamma">Presentation Submitted (Link/File)</option><option value="file">📎 File Uploaded</option><option value="a4">A4 Project Submitted</option><option value="presented">Presentation Done</option><option value="not">❌ Not Submitted</option><option value="incomplete">⚠️ Incomplete</option></select></div>
 <div><label>Search name / roll / phone</label><input id="fSearch" oninput="renderAdmin()" placeholder="Search..."></div>
 <div><label>Section</label><input id="fSection" oninput="renderAdmin()" placeholder="Section name (optional)"></div></div>
 <p><button class="alt" onclick="downloadCSV()">⬇ Download Excel (CSV) — All Classes</button> <button class="alt" onclick="window.print()">🖨 Print</button></p>
 <p class="small" id="adminSummary"></p>
-<div style="overflow-x:auto"><table><thead><tr><th>Class</th><th>Section</th><th>Roll</th><th>Name</th><th>Phone</th><th>Address</th><th>Topic</th><th>Gamma Presentation</th><th>A4 Submitted</th><th>Presented</th><th>Project /10</th><th>Presentation /10</th><th>Total /20</th><th>Status</th></tr></thead><tbody id="adminRows"></tbody></table></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Class</th><th>Section</th><th>Roll</th><th>Name</th><th>Phone</th><th>Address</th><th>Topic</th><th>Gamma Link</th><th>📎 File / PDF</th><th>A4 Submitted</th><th>Presented</th><th>Project /10</th><th>Presentation /10</th><th>Total /20</th><th>Status</th></tr></thead><tbody id="adminRows"></tbody></table></div>
 <details style="margin-top:12px"><summary><b>Change admin password</b></summary>
 <label>Current Password</label><input id="oldPass" type="password">
 <label>New Password</label><input id="newPass" type="password">
@@ -1482,14 +1485,17 @@ async function api(path,opts={}){
 async function submitEntry(){
  if(!isUnlocked()){$('msg').innerHTML='<span class="warn">Enter your class code first.</span>';updateGate();return;}
  const link=$('link').value.trim();
- if(!link){$('msg').innerHTML='<span class="warn">Please paste your Gamma link first.</span>';return;}
+ const fileEl=$('presFile'), chosen=fileEl.files&&fileEl.files[0];
+ if(!link&&!chosen){$('msg').innerHTML='<span class="warn">Paste your Gamma link OR choose your presentation file / PDF first.</span>';return;}
+ if(chosen&&chosen.size>5*1024*1024){$('msg').innerHTML='<span class="warn">❌ File is bigger than 5 MB. Make PDF smaller or paste Gamma link.</span>';return;}
  const s=DATA[cls][secIdx].students.find(x=>x.roll==$('roll').value);
  const payload={cls,section:DATA[cls][secIdx].section,roll:Number($('roll').value),code:sessionStorage.getItem('pp_code_'+secKey())||'',link,title:$('title').value.trim(),phone:$('phone').value.trim(),address:$('address').value.trim(),name:s?s.name:'',topic:$('topic').value};
  $('msg').innerHTML='Saving to database... please wait (first time may take up to 1 minute).';
  try{
+  if(chosen){payload.file={name:chosen.name,data:await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(chosen);})};}
   await api('/portal/submit',{method:'POST',body:JSON.stringify(payload)});
   const d=load();d[$('roll').value]={...(d[$('roll').value]||{}),link,title:payload.title,phone:payload.phone,address:payload.address,at:new Date().toISOString()};save(d);
-  $('msg').innerHTML='<span class="ok">✅ Submitted! Saved in central database. Your teacher can see it in admin.</span>';
+  $('msg').innerHTML='<span class="ok">✅ Submitted! '+(chosen?'File uploaded. ':'')+'Saved in central database. Your teacher can see it in admin.</span>';fileEl.value='';
  }catch(e){
   $('msg').innerHTML='<span class="warn">❌ Not saved: '+esc(e.message)+'. Check internet / class code and submit again.</span>';
  }
@@ -1590,31 +1596,34 @@ async function setFieldAdmin(c,sec,roll,f,v){
  try{const r=await api('/portal/admin/update',{method:'POST',body:JSON.stringify({key,field:f,value:v})});REMOTE[key]=r.entry;renderAdmin();}
  catch(e){alert('Not saved in database: '+e.message);fetchRemote();}
 }
-function statusOf(e){return e.link&&e.a4?'✅ Completed':(!e.link&&!e.a4?'❌ Not submitted':'⚠️ Incomplete')}
+function hasPres(e){return !!(e.link||e.file)}
+function statusOf(e){return hasPres(e)&&e.a4?'✅ Completed':(!hasPres(e)&&!e.a4?'❌ Not submitted':'⚠️ Incomplete')}
 function esc(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 function renderAdmin(){
  if(sessionStorage.getItem('pp_admin')!=='1')return;
  const fc=$('fClass').value,fs=$('fStatus').value,q=$('fSearch').value.trim().toLowerCase(),fsec=$('fSection').value.trim().toLowerCase();
- let total=0,gamma=0,a4=0,done=0,presented=0,shown=0,rows='';
+ let total=0,gamma=0,files=0,a4=0,done=0,presented=0,shown=0,rows='';
  for(const c of Object.keys(DATA))for(const sec of DATA[c]){
   const d=loadSec(c,sec.section);
   for(const s of sec.students){
-   const e=d[s.roll]||{};total++;if(e.link)gamma++;if(e.a4)a4++;if(e.link&&e.a4)done++;if(e.presented)presented++;
+   const e=d[s.roll]||{};total++;if(hasPres(e))gamma++;if(e.file)files++;if(e.a4)a4++;if(hasPres(e)&&e.a4)done++;if(e.presented)presented++;
    if(fc&&c!==fc)continue;
    if(fsec&&!sec.section.toLowerCase().includes(fsec))continue;
-   if(fs==='completed'&&!(e.link&&e.a4))continue;
-   if(fs==='gamma'&&!e.link)continue;
+   if(fs==='completed'&&!(hasPres(e)&&e.a4))continue;
+   if(fs==='gamma'&&!hasPres(e))continue;
+   if(fs==='file'&&!e.file)continue;
    if(fs==='a4'&&!e.a4)continue;
    if(fs==='presented'&&!e.presented)continue;
-   if(fs==='not'&&(e.link||e.a4))continue;
-   if(fs==='incomplete'&&!((e.link||e.a4)&&!(e.link&&e.a4)))continue;
+   if(fs==='not'&&(hasPres(e)||e.a4))continue;
+   if(fs==='incomplete'&&!((hasPres(e)||e.a4)&&!(hasPres(e)&&e.a4)))continue;
    if(q&&!(`${s.name} ${s.roll} ${e.phone||''}`.toLowerCase().includes(q)))continue;
    shown++;const tot=(+e.pm||0)+(+e.sm||0);
    rows+=`<tr><td>${c}</td><td>${esc(sec.section)}</td><td>${s.roll}</td><td><b>${esc(s.name)}</b></td>
    <td><input value="${esc(e.phone||'')}" placeholder="Phone" onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'phone',this.value)"></td>
    <td><input value="${esc(e.address||'')}" placeholder="Address" onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'address',this.value)"></td>
    <td>${esc(s.topic)}</td>
-   <td>${e.link?`<a href="${esc(e.link)}" target="_blank" rel="noopener">Open Gamma</a><br><span class="small">${esc(e.title||'')}</span>`:'<span class="warn">Not entered</span>'}</td>
+   <td>${e.link?`<a href="${esc(e.link)}" target="_blank" rel="noopener">Open Gamma</a><br><span class="small">${esc(e.title||'')}</span>`:'<span class="warn">No link</span>'}</td>
+   <td>${e.file?`📎 ${esc(e.file.name)}<br><span class="small">${Math.max(1,Math.round(e.file.size/1024))} KB</span><br><button class="alt" onclick="adminFile('${c}','${sec.section}',${s.roll},false)">👁 View</button> <button class="alt" onclick="adminFile('${c}','${sec.section}',${s.roll},true)">⬇ Download</button> <button class="alt" onclick="adminDeleteFile('${c}','${sec.section}',${s.roll})">🗑</button>`:'<span class="warn">No file</span>'}</td>
    <td><input type="checkbox" ${e.a4?'checked':''} onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'a4',this.checked)"></td>
    <td><input type="checkbox" ${e.presented?'checked':''} onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'presented',this.checked)"></td>
    <td><input type="number" min="0" max="10" step="0.5" value="${e.pm??''}" onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'pm',this.value)"></td>
@@ -1622,16 +1631,32 @@ function renderAdmin(){
    <td><b>${tot||''}</b></td><td>${statusOf(e)}</td></tr>`;
   }
  }
- $('adminRows').innerHTML=rows||'<tr><td colspan="14">No student found.</td></tr>';
- $('adminSummary').textContent=`All classes: ${total} students · Gamma submitted: ${gamma} · A4 submitted: ${a4} · Presented: ${presented} · Completed (Gamma+A4): ${done} · Showing: ${shown}`;
+ $('adminRows').innerHTML=rows||'<tr><td colspan="15">No student found.</td></tr>';
+ $('adminSummary').textContent=`All classes: ${total} students · Presentation submitted: ${gamma} · Files uploaded: ${files} · A4 submitted: ${a4} · Presented: ${presented} · Completed: ${done} · Showing: ${shown}`;
+}
+async function adminFile(c,sec,roll,download){
+ const key=c+'|'+sec+'|'+roll;
+ try{
+  const r=await fetch(API+'/portal/admin/file?key='+encodeURIComponent(key),{headers:{Authorization:'Bearer '+sessionStorage.getItem('pp_token')}});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const blob=await r.blob(),url=URL.createObjectURL(blob);
+  if(download){const a=document.createElement('a');a.href=url;a.download=(REMOTE[key]&&REMOTE[key].file?REMOTE[key].file.name:'presentation');a.click();}
+  else window.open(url,'_blank');
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }catch(e){alert('File open failed: '+e.message+' — login again.');}
+}
+async function adminDeleteFile(c,sec,roll){
+ if(!confirm('Delete this student file?'))return;
+ try{await api('/portal/admin/delete-file',{method:'POST',body:JSON.stringify({key:c+'|'+sec+'|'+roll})});fetchRemote();}
+ catch(e){alert('Delete failed: '+e.message);}
 }
 function downloadCSV(){
  if(sessionStorage.getItem('pp_admin')!=='1')return;
- let csv='Class,Section,Roll,Name,Phone,Address,Topic,Gamma Link,Title,A4 Submitted,Presented,Project /10,Presentation /10,Total /20,Status\n';
+ let csv='Class,Section,Roll,Name,Phone,Address,Topic,Gamma Link,Title,File Name,File Size KB,A4 Submitted,Presented,Project /10,Presentation /10,Total /20,Status\n';
  for(const c of Object.keys(DATA))for(const sec of DATA[c]){
   const dd=loadSec(c,sec.section);
   for(const s of sec.students){const e=dd[s.roll]||{};
-   csv+=[c,`"${sec.section}"`,s.roll,`"${s.name}"`,`"${e.phone||''}"`,`"${e.address||''}"`,`"${s.topic}"`,e.link||'',`"${e.title||''}"`,e.a4?'Yes':'No',e.presented?'Yes':'No',e.pm||'',e.sm||'',(+e.pm||0)+(+e.sm||0)||'',`"${statusOf(e)}"`].join(',')+'\n';}}
+   csv+=[c,`"${sec.section}"`,s.roll,`"${s.name}"`,`"${e.phone||''}"`,`"${e.address||''}"`,`"${s.topic}"`,e.link||'',`"${e.title||''}"`,`"${e.file?e.file.name:''}"`,e.file?Math.round(e.file.size/1024):'',e.a4?'Yes':'No',e.presented?'Yes':'No',e.pm||'',e.sm||'',(+e.pm||0)+(+e.sm||0)||'',`"${statusOf(e)}"`].join(',')+'\n';}}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
  a.download='Project-Presentation-Class5-9-Admin.csv';a.click();
 }
