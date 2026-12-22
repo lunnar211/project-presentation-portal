@@ -1,0 +1,1453 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project + Presentation Portal — Class 5 to 9 (10+10 Marks)</title>
+<style>*{box-sizing:border-box}body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f8;color:#17202a}
+header{background:#1e3a8a;color:#fff;padding:18px;text-align:center}header h1{margin:0;font-size:21px}header p{margin:4px 0 0;opacity:.92}
+main{max-width:980px;margin:16px auto;padding:0 12px 40px}.card{background:#fff;border:1px solid #dde3ea;border-radius:12px;padding:16px;margin-bottom:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{flex:1;min-width:90px}
+button{background:#1e3a8a;color:#fff;border:0;border-radius:8px;padding:11px 14px;font-size:15px;cursor:pointer}button.alt{background:#e8eefc;color:#1e3a8a}button.on{background:#f59e0b;color:#111}
+label{display:block;font-weight:600;margin:10px 0 4px}select,input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{border:1px solid #dde3ea;padding:6px;text-align:left}th{background:#dbeafe}
+.small{font-size:13px;color:#475569}.ok{color:#15803d;font-weight:700}.warn{color:#b45309;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:640px){.grid{grid-template-columns:1fr}table{font-size:12px}}
+td input{padding:6px;font-size:13px}td input[type=checkbox]{width:auto}</style></head><body>
+<header><h1>📚 Project + Presentation Portal</h1><p>Class 5 to 9 · Computer Science · Project 10 Marks + Presentation 10 Marks · Teacher: Dipesh Karki</p></header>
+<main>
+<div class="card"><b>Select your class:</b><div class="tabs" id="classTabs" style="margin-top:10px"></div>
+<div class="tabs" id="secTabs" style="margin-top:8px"></div></div>
+<div class="card"><h2 style="margin-top:0">✍️ Student Entry — enter your presentation</h2>
+<p class="small">1) Select class and section above. 2) Select your name — your roll number and topic will come automatically. 3) Paste your <b>Gamma presentation link</b> and submit. Handwritten A4 project bring to school and submit by hand.</p>
+<label>Your Name</label><select id="stu"></select>
+<div class="grid"><div><label>Roll Number</label><input id="roll" readonly></div>
+<div><label>Your Topic</label><input id="topic" readonly></div></div>
+<label>Gamma Presentation Link (gamma.app)</label><input id="link" placeholder="https://gamma.app/docs/...">
+<label>Presentation Title</label><input id="title" placeholder="Write your presentation title">
+<p><button onclick="submitEntry()">✅ Submit Presentation</button></p><p id="msg"></p></div>
+<div class="card"><h2 style="margin-top:0">👨‍🏫 Teacher View — submissions &amp; marks</h2>
+<p class="small">Tick <b>A4 Project Submitted</b> when student brings handwritten project. Enter Project marks /10 and Presentation marks /10. Total /20 calculates automatically. Data saves in this browser — download Excel/CSV anytime.</p>
+<p><button class="alt" onclick="downloadCSV()">⬇ Download Excel (CSV)</button> <button class="alt" onclick="window.print()">🖨 Print</button></p>
+<div style="overflow-x:auto"><table><thead><tr><th>Roll</th><th>Name</th><th>Topic</th><th>Gamma Link</th><th>A4 Submitted</th><th>Project /10</th><th>Presentation /10</th><th>Total /20</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="small" id="summary"></p></div>
+<div class="card"><h3 style="margin-top:0">📄 Class-wise PDF (requirements + your topic)</h3><p class="small"><a href="Class-5-Project-Presentation-10-10-Marks.pdf">Class 5 PDF</a> <a href="Class-6-Project-Presentation-10-10-Marks.pdf">Class 6 PDF</a> <a href="Class-7-Project-Presentation-10-10-Marks.pdf">Class 7 PDF</a> <a href="Class-8-Project-Presentation-10-10-Marks.pdf">Class 8 PDF</a> <a href="Class-9-Project-Presentation-10-10-Marks.pdf">Class 9 PDF</a></p></div>
+<div class="card"><h3 style="margin-top:0">📌 Requirements (short)</h3>
+<p class="small"><b>Project (10):</b> Handwritten on A4 paper, 4–8 pages, cover page with name/class/roll/topic, introduction, main content with 2 diagrams, conclusion. Bring to school and submit.<br>
+<b>Presentation (10):</b> Make in Gamma (gamma.app), 8–10 slides, edit yourself, present 3–5 minutes in own words, answer 2 teacher questions, enter Gamma link in this portal.</p></div>
+</main>
+<script>
+const DATA={
+ "5": [
+  {
+   "section": "Narayan Gopal",
+   "students": [
+    {
+     "roll": 1,
+     "name": "Aaron Shrestha",
+     "topic": "What is a Computer?"
+    },
+    {
+     "roll": 2,
+     "name": "Alina Ghale",
+     "topic": "Parts of a Computer (Hardware)"
+    },
+    {
+     "roll": 3,
+     "name": "Alison Rijal",
+     "topic": "Input and Output Devices"
+    },
+    {
+     "roll": 4,
+     "name": "Anish Rai",
+     "topic": "Types of Computer"
+    },
+    {
+     "roll": 5,
+     "name": "Anisha Tamang",
+     "topic": "Microsoft Word Basics"
+    },
+    {
+     "roll": 6,
+     "name": "Bidhya Bhandari",
+     "topic": "Number System (Binary)"
+    },
+    {
+     "roll": 7,
+     "name": "Bijesh Karki",
+     "topic": "Computer Ethics \u2014 Good Habits"
+    },
+    {
+     "roll": 8,
+     "name": "Binod Bohora",
+     "topic": "Fun with MS Paint"
+    },
+    {
+     "roll": 9,
+     "name": "Eshmi Rai",
+     "topic": "Programming with Scratch"
+    },
+    {
+     "roll": 10,
+     "name": "Jelisha Rai",
+     "topic": "Uses of Computer in Daily Life"
+    },
+    {
+     "roll": 11,
+     "name": "Kushal Magar",
+     "topic": "Storage Devices"
+    },
+    {
+     "roll": 12,
+     "name": "Lasen Limbu",
+     "topic": "Software and Its Types"
+    },
+    {
+     "roll": 13,
+     "name": "Newon Magar",
+     "topic": "What is a Computer?"
+    },
+    {
+     "roll": 14,
+     "name": "Nispal Rai",
+     "topic": "Parts of a Computer (Hardware)"
+    },
+    {
+     "roll": 15,
+     "name": "Ojas Dhakal",
+     "topic": "Input and Output Devices"
+    },
+    {
+     "roll": 16,
+     "name": "Pranisha Rai",
+     "topic": "Types of Computer"
+    },
+    {
+     "roll": 17,
+     "name": "Prapti Jimee",
+     "topic": "Microsoft Word Basics"
+    },
+    {
+     "roll": 18,
+     "name": "Princelon Gajmer",
+     "topic": "Number System (Binary)"
+    },
+    {
+     "roll": 19,
+     "name": "Priyash Shah",
+     "topic": "Computer Ethics \u2014 Good Habits"
+    },
+    {
+     "roll": 20,
+     "name": "Ritik Kumar Gupta",
+     "topic": "Fun with MS Paint"
+    },
+    {
+     "roll": 21,
+     "name": "Ritika Madi",
+     "topic": "Programming with Scratch"
+    },
+    {
+     "roll": 22,
+     "name": "Sishina Magar",
+     "topic": "Uses of Computer in Daily Life"
+    },
+    {
+     "roll": 23,
+     "name": "Sofiya Bardewa",
+     "topic": "Storage Devices"
+    },
+    {
+     "roll": 24,
+     "name": "Sohil Baraily",
+     "topic": "Software and Its Types"
+    },
+    {
+     "roll": 25,
+     "name": "Sonu Khadka",
+     "topic": "What is a Computer?"
+    },
+    {
+     "roll": 26,
+     "name": "Sushant Sahini",
+     "topic": "Parts of a Computer (Hardware)"
+    },
+    {
+     "roll": 27,
+     "name": "Uwin Rai",
+     "topic": "Input and Output Devices"
+    }
+   ]
+  }
+ ],
+ "6": [
+  {
+   "section": "Aruna",
+   "students": [
+    {
+     "roll": 1,
+     "name": "Aarohi Kumari Gupta",
+     "topic": "Computer Concept and Characteristics"
+    },
+    {
+     "roll": 2,
+     "name": "Aayush Pradhan",
+     "topic": "Computer Hardware"
+    },
+    {
+     "roll": 3,
+     "name": "Aayusha Rai",
+     "topic": "Operating System"
+    },
+    {
+     "roll": 4,
+     "name": "Aerin Bohora",
+     "topic": "Microsoft Word \u2014 Formatting"
+    },
+    {
+     "roll": 5,
+     "name": "Alish Darji Nepali",
+     "topic": "Internet and Email"
+    },
+    {
+     "roll": 6,
+     "name": "Anupam Shrestha",
+     "topic": "ICT and Computer Ethics"
+    },
+    {
+     "roll": 7,
+     "name": "Anusha Giri",
+     "topic": "Technology Today (AI, Robots)"
+    },
+    {
+     "roll": 8,
+     "name": "Anuska Dahal",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 9,
+     "name": "Apekshya Subedi",
+     "topic": "Input/Output Devices"
+    },
+    {
+     "roll": 10,
+     "name": "Arbin Danuwar",
+     "topic": "Memory and Storage"
+    },
+    {
+     "roll": 11,
+     "name": "Ashisma Khadgi",
+     "topic": "MS Excel Basics"
+    },
+    {
+     "roll": 12,
+     "name": "Bidhan Bhandari",
+     "topic": "Cyber Safety for Students"
+    },
+    {
+     "roll": 13,
+     "name": "Debraj Tamang",
+     "topic": "Computer Concept and Characteristics"
+    },
+    {
+     "roll": 14,
+     "name": "Diksha Sundas",
+     "topic": "Computer Hardware"
+    },
+    {
+     "roll": 15,
+     "name": "Frozeena Limbu",
+     "topic": "Operating System"
+    },
+    {
+     "roll": 16,
+     "name": "Ganesh Trikhatri",
+     "topic": "Microsoft Word \u2014 Formatting"
+    },
+    {
+     "roll": 17,
+     "name": "Gaurav Khadka",
+     "topic": "Internet and Email"
+    },
+    {
+     "roll": 18,
+     "name": "Insha Rai Chamling",
+     "topic": "ICT and Computer Ethics"
+    },
+    {
+     "roll": 19,
+     "name": "Jarib Rai",
+     "topic": "Technology Today (AI, Robots)"
+    },
+    {
+     "roll": 20,
+     "name": "Jeni Shrestha",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 21,
+     "name": "Kasbi Magar",
+     "topic": "Input/Output Devices"
+    },
+    {
+     "roll": 22,
+     "name": "Nisika Limbu",
+     "topic": "Memory and Storage"
+    },
+    {
+     "roll": 23,
+     "name": "Nuhang Khimdeng Li\u2026",
+     "topic": "MS Excel Basics"
+    },
+    {
+     "roll": 24,
+     "name": "Prasan Budhathoki",
+     "topic": "Cyber Safety for Students"
+    },
+    {
+     "roll": 25,
+     "name": "Pratisha Tamang",
+     "topic": "Computer Concept and Characteristics"
+    },
+    {
+     "roll": 26,
+     "name": "Prince Basnet",
+     "topic": "Computer Hardware"
+    },
+    {
+     "roll": 27,
+     "name": "Rakhi Rai",
+     "topic": "Operating System"
+    },
+    {
+     "roll": 28,
+     "name": "Rijan Shrestha",
+     "topic": "Microsoft Word \u2014 Formatting"
+    },
+    {
+     "roll": 29,
+     "name": "Rishab Rayamajhi",
+     "topic": "Internet and Email"
+    },
+    {
+     "roll": 30,
+     "name": "Roman Budhathoki",
+     "topic": "ICT and Computer Ethics"
+    },
+    {
+     "roll": 31,
+     "name": "Ronish Khadka",
+     "topic": "Technology Today (AI, Robots)"
+    },
+    {
+     "roll": 32,
+     "name": "Sabin Magar",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 33,
+     "name": "Saina Magar",
+     "topic": "Input/Output Devices"
+    },
+    {
+     "roll": 34,
+     "name": "Sanam Rai",
+     "topic": "Memory and Storage"
+    },
+    {
+     "roll": 35,
+     "name": "Shristi Hangma Rai",
+     "topic": "MS Excel Basics"
+    },
+    {
+     "roll": 36,
+     "name": "Sisam Dahal",
+     "topic": "Cyber Safety for Students"
+    },
+    {
+     "roll": 37,
+     "name": "Srijan Rai",
+     "topic": "Computer Concept and Characteristics"
+    },
+    {
+     "roll": 38,
+     "name": "Unish Chhinal",
+     "topic": "Computer Hardware"
+    },
+    {
+     "roll": 39,
+     "name": "Wansh Tamang",
+     "topic": "Operating System"
+    }
+   ]
+  },
+  {
+   "section": "Taradevi",
+   "students": [
+    {
+     "roll": 1,
+     "name": "Aarav Limbu",
+     "topic": "Computer Concept and Characteristics"
+    },
+    {
+     "roll": 2,
+     "name": "Amit Luitel",
+     "topic": "Computer Hardware"
+    },
+    {
+     "roll": 3,
+     "name": "Anchal Shah",
+     "topic": "Operating System"
+    },
+    {
+     "roll": 4,
+     "name": "Anjish Bohara",
+     "topic": "Microsoft Word \u2014 Formatting"
+    },
+    {
+     "roll": 5,
+     "name": "Aone Shah",
+     "topic": "Internet and Email"
+    },
+    {
+     "roll": 6,
+     "name": "Asmin Kumar Purkoti",
+     "topic": "ICT and Computer Ethics"
+    },
+    {
+     "roll": 7,
+     "name": "Bishwas Raj Bohora",
+     "topic": "Technology Today (AI, Robots)"
+    },
+    {
+     "roll": 8,
+     "name": "Dipika Shrestha",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 9,
+     "name": "Eman Bhandari",
+     "topic": "Input/Output Devices"
+    },
+    {
+     "roll": 10,
+     "name": "Hardik Regmi",
+     "topic": "Memory and Storage"
+    },
+    {
+     "roll": 11,
+     "name": "Ishani Magar",
+     "topic": "MS Excel Basics"
+    },
+    {
+     "roll": 12,
+     "name": "James Bk",
+     "topic": "Cyber Safety for Students"
+    },
+    {
+     "roll": 13,
+     "name": "Jenish Magar",
+     "topic": "Computer Concept and Characteristics"
+    },
+    {
+     "roll": 14,
+     "name": "Jesika Rana Magar",
+     "topic": "Computer Hardware"
+    },
+    {
+     "roll": 15,
+     "name": "Jonson Magar",
+     "topic": "Operating System"
+    },
+    {
+     "roll": 16,
+     "name": "Matina Shrestha",
+     "topic": "Microsoft Word \u2014 Formatting"
+    },
+    {
+     "roll": 17,
+     "name": "Mehasus Shrestha",
+     "topic": "Internet and Email"
+    },
+    {
+     "roll": 18,
+     "name": "Minma Rai",
+     "topic": "ICT and Computer Ethics"
+    },
+    {
+     "roll": 19,
+     "name": "Misha Rai",
+     "topic": "Technology Today (AI, Robots)"
+    },
+    {
+     "roll": 20,
+     "name": "Niharika Niraula",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 21,
+     "name": "Pratik Shiwa",
+     "topic": "Input/Output Devices"
+    },
+    {
+     "roll": 22,
+     "name": "Rachana Das Tatma",
+     "topic": "Memory and Storage"
+    },
+    {
+     "roll": 23,
+     "name": "Reman Shrestha",
+     "topic": "MS Excel Basics"
+    },
+    {
+     "roll": 24,
+     "name": "Rolzan Khadka",
+     "topic": "Cyber Safety for Students"
+    },
+    {
+     "roll": 25,
+     "name": "Santoshi Limbu",
+     "topic": "Computer Concept and Characteristics"
+    },
+    {
+     "roll": 26,
+     "name": "Sayara Karki",
+     "topic": "Computer Hardware"
+    },
+    {
+     "roll": 27,
+     "name": "Sembikhang Angbo",
+     "topic": "Operating System"
+    },
+    {
+     "roll": 28,
+     "name": "Shristika Niraula Khatri",
+     "topic": "Microsoft Word \u2014 Formatting"
+    },
+    {
+     "roll": 29,
+     "name": "Siwani Magar",
+     "topic": "Internet and Email"
+    },
+    {
+     "roll": 30,
+     "name": "Smriti Dulal",
+     "topic": "ICT and Computer Ethics"
+    },
+    {
+     "roll": 31,
+     "name": "Somina Shrestha",
+     "topic": "Technology Today (AI, Robots)"
+    },
+    {
+     "roll": 32,
+     "name": "Sonuj Karki",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 33,
+     "name": "Subham Pradhan",
+     "topic": "Input/Output Devices"
+    },
+    {
+     "roll": 34,
+     "name": "Subiya Magar",
+     "topic": "Memory and Storage"
+    },
+    {
+     "roll": 35,
+     "name": "Subodh Raj Kafle",
+     "topic": "MS Excel Basics"
+    },
+    {
+     "roll": 36,
+     "name": "Suminsha Angbo",
+     "topic": "Cyber Safety for Students"
+    },
+    {
+     "roll": 37,
+     "name": "Tej Bahadur Rawat",
+     "topic": "Computer Concept and Characteristics"
+    },
+    {
+     "roll": 38,
+     "name": "Tosar Thulung",
+     "topic": "Computer Hardware"
+    },
+    {
+     "roll": 39,
+     "name": "Yunish Dewan",
+     "topic": "Operating System"
+    }
+   ]
+  }
+ ],
+ "7": [
+  {
+   "section": "Premdhoj",
+   "students": [
+    {
+     "roll": 1,
+     "name": "Aagaman Basnet",
+     "topic": "Cyber Law and Ethics"
+    },
+    {
+     "roll": 2,
+     "name": "Aarnav Poudel",
+     "topic": "Photoshop / Graphics Basics"
+    },
+    {
+     "roll": 3,
+     "name": "Aarohi Pradhan",
+     "topic": "Multimedia and Its Uses"
+    },
+    {
+     "roll": 4,
+     "name": "Adhrit Neupane",
+     "topic": "Technology Today"
+    },
+    {
+     "roll": 5,
+     "name": "Agrima Tamang",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 6,
+     "name": "Anjil Rai",
+     "topic": "Programming Language and Translator"
+    },
+    {
+     "roll": 7,
+     "name": "Aron Rai",
+     "topic": "Python Basics"
+    },
+    {
+     "roll": 8,
+     "name": "Bipasa Rai",
+     "topic": "Number System Conversions"
+    },
+    {
+     "roll": 9,
+     "name": "Diplop Magar",
+     "topic": "MS Excel Formulas"
+    },
+    {
+     "roll": 10,
+     "name": "Diya Shrestha",
+     "topic": "Computer Network Basics"
+    },
+    {
+     "roll": 11,
+     "name": "Harshika Magar",
+     "topic": "Internet Safety"
+    },
+    {
+     "roll": 12,
+     "name": "Ismika Gajmer",
+     "topic": "MS Word Advanced Features"
+    },
+    {
+     "roll": 13,
+     "name": "Kristina Limbu",
+     "topic": "Cyber Law and Ethics"
+    },
+    {
+     "roll": 14,
+     "name": "Mahasus Magar",
+     "topic": "Photoshop / Graphics Basics"
+    },
+    {
+     "roll": 15,
+     "name": "Neusan Ranahangcha\u2026",
+     "topic": "Multimedia and Its Uses"
+    },
+    {
+     "roll": 16,
+     "name": "Nirvik Babu Lingden",
+     "topic": "Technology Today"
+    },
+    {
+     "roll": 17,
+     "name": "Pranjal Poudel",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 18,
+     "name": "Prince Chaulagain",
+     "topic": "Programming Language and Translator"
+    },
+    {
+     "roll": 19,
+     "name": "Prinsha Rai",
+     "topic": "Python Basics"
+    },
+    {
+     "roll": 20,
+     "name": "Prisima Shrestha",
+     "topic": "Number System Conversions"
+    },
+    {
+     "roll": 21,
+     "name": "Remon Magar",
+     "topic": "MS Excel Formulas"
+    },
+    {
+     "roll": 22,
+     "name": "Ridam Limbu",
+     "topic": "Computer Network Basics"
+    },
+    {
+     "roll": 23,
+     "name": "Roman Dahal",
+     "topic": "Internet Safety"
+    },
+    {
+     "roll": 24,
+     "name": "Sabin Chapagain",
+     "topic": "MS Word Advanced Features"
+    },
+    {
+     "roll": 25,
+     "name": "Saimon Magar",
+     "topic": "Cyber Law and Ethics"
+    },
+    {
+     "roll": 26,
+     "name": "Samriddhi Rijal",
+     "topic": "Photoshop / Graphics Basics"
+    },
+    {
+     "roll": 27,
+     "name": "Sanjok Magar",
+     "topic": "Multimedia and Its Uses"
+    },
+    {
+     "roll": 28,
+     "name": "Shisir Shrestha",
+     "topic": "Technology Today"
+    },
+    {
+     "roll": 29,
+     "name": "Sogesh Tamang",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 30,
+     "name": "Somiya Limbu",
+     "topic": "Programming Language and Translator"
+    },
+    {
+     "roll": 31,
+     "name": "Soyam Rai",
+     "topic": "Python Basics"
+    },
+    {
+     "roll": 32,
+     "name": "Stuti Kattle",
+     "topic": "Number System Conversions"
+    },
+    {
+     "roll": 33,
+     "name": "Subasna Tamang",
+     "topic": "MS Excel Formulas"
+    },
+    {
+     "roll": 34,
+     "name": "Tangsang Limbu",
+     "topic": "Computer Network Basics"
+    },
+    {
+     "roll": 35,
+     "name": "Trisala Lakandri",
+     "topic": "Internet Safety"
+    },
+    {
+     "roll": 36,
+     "name": "Usan Magar",
+     "topic": "MS Word Advanced Features"
+    }
+   ]
+  },
+  {
+   "section": "Natikaji",
+   "students": [
+    {
+     "roll": 1,
+     "name": "Aaditi Aryal",
+     "topic": "Cyber Law and Ethics"
+    },
+    {
+     "roll": 2,
+     "name": "Aditi Aryal",
+     "topic": "Photoshop / Graphics Basics"
+    },
+    {
+     "roll": 3,
+     "name": "Anmol Shrestha",
+     "topic": "Multimedia and Its Uses"
+    },
+    {
+     "roll": 4,
+     "name": "Anubhav Dahal",
+     "topic": "Technology Today"
+    },
+    {
+     "roll": 5,
+     "name": "Bhuwan Thapa",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 6,
+     "name": "Bibasha Rai",
+     "topic": "Programming Language and Translator"
+    },
+    {
+     "roll": 7,
+     "name": "Bidhan Khanal",
+     "topic": "Python Basics"
+    },
+    {
+     "roll": 8,
+     "name": "Dilasha Rai",
+     "topic": "Number System Conversions"
+    },
+    {
+     "roll": 9,
+     "name": "Dimango Dewan",
+     "topic": "MS Excel Formulas"
+    },
+    {
+     "roll": 10,
+     "name": "Dimpal Shrestha",
+     "topic": "Computer Network Basics"
+    },
+    {
+     "roll": 11,
+     "name": "Drishya Dahal",
+     "topic": "Internet Safety"
+    },
+    {
+     "roll": 12,
+     "name": "Isha Limbu",
+     "topic": "MS Word Advanced Features"
+    },
+    {
+     "roll": 13,
+     "name": "Isha Tamang",
+     "topic": "Cyber Law and Ethics"
+    },
+    {
+     "roll": 14,
+     "name": "Jenisha Rai",
+     "topic": "Photoshop / Graphics Basics"
+    },
+    {
+     "roll": 15,
+     "name": "Kemun Gartoula",
+     "topic": "Multimedia and Its Uses"
+    },
+    {
+     "roll": 16,
+     "name": "Mandip Siwakoti",
+     "topic": "Technology Today"
+    },
+    {
+     "roll": 17,
+     "name": "Mandira Rai",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 18,
+     "name": "Mingso Limbu",
+     "topic": "Programming Language and Translator"
+    },
+    {
+     "roll": 19,
+     "name": "Nalish Magar",
+     "topic": "Python Basics"
+    },
+    {
+     "roll": 20,
+     "name": "Neha Magar",
+     "topic": "Number System Conversions"
+    },
+    {
+     "roll": 21,
+     "name": "Nibedika Budhathoki",
+     "topic": "MS Excel Formulas"
+    },
+    {
+     "roll": 22,
+     "name": "Niman Rai",
+     "topic": "Computer Network Basics"
+    },
+    {
+     "roll": 23,
+     "name": "Nuhang Rai",
+     "topic": "Internet Safety"
+    },
+    {
+     "roll": 24,
+     "name": "Nulok Rai",
+     "topic": "MS Word Advanced Features"
+    },
+    {
+     "roll": 25,
+     "name": "Pawal B.K",
+     "topic": "Cyber Law and Ethics"
+    },
+    {
+     "roll": 26,
+     "name": "Pujan Limbu",
+     "topic": "Photoshop / Graphics Basics"
+    },
+    {
+     "roll": 27,
+     "name": "Rajkumar Khadka",
+     "topic": "Multimedia and Its Uses"
+    },
+    {
+     "roll": 28,
+     "name": "Rehana Magar",
+     "topic": "Technology Today"
+    },
+    {
+     "roll": 29,
+     "name": "Ridima Gurung",
+     "topic": "Scratch Programming"
+    },
+    {
+     "roll": 30,
+     "name": "Rijan Bhujel",
+     "topic": "Programming Language and Translator"
+    },
+    {
+     "roll": 31,
+     "name": "Samyog Poudel",
+     "topic": "Python Basics"
+    },
+    {
+     "roll": 32,
+     "name": "Sangam Tamang",
+     "topic": "Number System Conversions"
+    },
+    {
+     "roll": 33,
+     "name": "Sayad Banu Rai",
+     "topic": "MS Excel Formulas"
+    },
+    {
+     "roll": 34,
+     "name": "Sudin Bardewa",
+     "topic": "Computer Network Basics"
+    },
+    {
+     "roll": 35,
+     "name": "Sushan Bardewa",
+     "topic": "Internet Safety"
+    },
+    {
+     "roll": 36,
+     "name": "Yudhir Bikram Rai",
+     "topic": "MS Word Advanced Features"
+    }
+   ]
+  }
+ ],
+ "8": [
+  {
+   "section": "Indra Bahadur",
+   "students": [
+    {
+     "roll": 1,
+     "name": "Aaman Luitel",
+     "topic": "Fundamental Concept of Computer"
+    },
+    {
+     "roll": 2,
+     "name": "Aayush Karki",
+     "topic": "Hardware and Software"
+    },
+    {
+     "roll": 3,
+     "name": "Aayush Tamang",
+     "topic": "Operating System and GUI"
+    },
+    {
+     "roll": 4,
+     "name": "Aayush Thapa",
+     "topic": "MS Word Advanced Features"
+    },
+    {
+     "roll": 5,
+     "name": "Akash Khadka",
+     "topic": "MS Excel Advanced Features"
+    },
+    {
+     "roll": 6,
+     "name": "Amit Rai",
+     "topic": "Number System"
+    },
+    {
+     "roll": 7,
+     "name": "Ankit Luitel",
+     "topic": "Computer Network and Telecommunication"
+    },
+    {
+     "roll": 8,
+     "name": "Ansh Bhattarai",
+     "topic": "Ethical and Social Issues in ICT"
+    },
+    {
+     "roll": 9,
+     "name": "Arpan Luitel",
+     "topic": "Photoshop / Computer Graphics"
+    },
+    {
+     "roll": 10,
+     "name": "Asim Pokharel",
+     "topic": "Programming Language"
+    },
+    {
+     "roll": 11,
+     "name": "Biraj Budhathoki",
+     "topic": "Python Programming"
+    },
+    {
+     "roll": 12,
+     "name": "Detly Rai",
+     "topic": "Internet and Web Basics"
+    },
+    {
+     "roll": 13,
+     "name": "Dipen Katuwal",
+     "topic": "Fundamental Concept of Computer"
+    },
+    {
+     "roll": 14,
+     "name": "Guras Tamang",
+     "topic": "Hardware and Software"
+    },
+    {
+     "roll": 15,
+     "name": "Hejong Rai",
+     "topic": "Operating System and GUI"
+    },
+    {
+     "roll": 16,
+     "name": "Idha Bhandari",
+     "topic": "MS Word Advanced Features"
+    },
+    {
+     "roll": 17,
+     "name": "Imsom Limbu",
+     "topic": "MS Excel Advanced Features"
+    },
+    {
+     "roll": 18,
+     "name": "Ishan Rai",
+     "topic": "Number System"
+    },
+    {
+     "roll": 19,
+     "name": "Isshani Limbu",
+     "topic": "Computer Network and Telecommunication"
+    },
+    {
+     "roll": 20,
+     "name": "Jasmine Dhamala",
+     "topic": "Ethical and Social Issues in ICT"
+    },
+    {
+     "roll": 21,
+     "name": "Jesika Shrestha",
+     "topic": "Photoshop / Computer Graphics"
+    },
+    {
+     "roll": 22,
+     "name": "Jigmi Rai",
+     "topic": "Programming Language"
+    },
+    {
+     "roll": 23,
+     "name": "Joel Baraili",
+     "topic": "Python Programming"
+    },
+    {
+     "roll": 24,
+     "name": "John Limbu",
+     "topic": "Internet and Web Basics"
+    },
+    {
+     "roll": 25,
+     "name": "Kason Shrestha",
+     "topic": "Fundamental Concept of Computer"
+    },
+    {
+     "roll": 26,
+     "name": "Krishma Rai",
+     "topic": "Hardware and Software"
+    },
+    {
+     "roll": 27,
+     "name": "Kristella Sunuwar",
+     "topic": "Operating System and GUI"
+    },
+    {
+     "roll": 28,
+     "name": "Kritisha Karki",
+     "topic": "MS Word Advanced Features"
+    },
+    {
+     "roll": 29,
+     "name": "Markush Rai",
+     "topic": "MS Excel Advanced Features"
+    },
+    {
+     "roll": 30,
+     "name": "Melina Dahal",
+     "topic": "Number System"
+    },
+    {
+     "roll": 31,
+     "name": "Miksen Limbu",
+     "topic": "Computer Network and Telecommunication"
+    },
+    {
+     "roll": 32,
+     "name": "Mingso Lawati",
+     "topic": "Ethical and Social Issues in ICT"
+    },
+    {
+     "roll": 33,
+     "name": "Neshma Tamang",
+     "topic": "Photoshop / Computer Graphics"
+    },
+    {
+     "roll": 34,
+     "name": "Newon Rai",
+     "topic": "Programming Language"
+    },
+    {
+     "roll": 35,
+     "name": "Nikson Rai",
+     "topic": "Python Programming"
+    },
+    {
+     "roll": 36,
+     "name": "Nischal Shrestha",
+     "topic": "Internet and Web Basics"
+    },
+    {
+     "roll": 37,
+     "name": "Niush Rai",
+     "topic": "Fundamental Concept of Computer"
+    },
+    {
+     "roll": 38,
+     "name": "Prajwal Katuwal",
+     "topic": "Hardware and Software"
+    },
+    {
+     "roll": 39,
+     "name": "Pranish Rijal",
+     "topic": "Operating System and GUI"
+    },
+    {
+     "roll": 40,
+     "name": "Raison Rai",
+     "topic": "MS Word Advanced Features"
+    },
+    {
+     "roll": 41,
+     "name": "Reman Rai",
+     "topic": "MS Excel Advanced Features"
+    },
+    {
+     "roll": 42,
+     "name": "Rihang Rai",
+     "topic": "Number System"
+    },
+    {
+     "roll": 43,
+     "name": "Rohan Niroula",
+     "topic": "Computer Network and Telecommunication"
+    },
+    {
+     "roll": 44,
+     "name": "Saraswati Nembang",
+     "topic": "Ethical and Social Issues in ICT"
+    },
+    {
+     "roll": 45,
+     "name": "Somiya Rai",
+     "topic": "Photoshop / Computer Graphics"
+    },
+    {
+     "roll": 46,
+     "name": "Suhana Shrestha",
+     "topic": "Programming Language"
+    },
+    {
+     "roll": 47,
+     "name": "Sumahang Rai",
+     "topic": "Python Programming"
+    },
+    {
+     "roll": 48,
+     "name": "Sumnima Rai",
+     "topic": "Internet and Web Basics"
+    },
+    {
+     "roll": 49,
+     "name": "Yamuna Basnet",
+     "topic": "Fundamental Concept of Computer"
+    }
+   ]
+  }
+ ],
+ "9": [
+  {
+   "section": "Nagarkoti",
+   "students": [
+    {
+     "roll": 1,
+     "name": "Aayushi Shah",
+     "topic": "Computer System and Components"
+    },
+    {
+     "roll": 2,
+     "name": "Abhayeka Shrestha",
+     "topic": "Number System Conversions"
+    },
+    {
+     "roll": 3,
+     "name": "Abhijit Rajbansi",
+     "topic": "Block Programming with Scratch"
+    },
+    {
+     "roll": 4,
+     "name": "Abinap Rai",
+     "topic": "Web Technology \u2014 HTML"
+    },
+    {
+     "roll": 5,
+     "name": "Angchhahang Rai",
+     "topic": "Web Technology \u2014 CSS"
+    },
+    {
+     "roll": 6,
+     "name": "Anuska Bhattarai",
+     "topic": "Internet and Social Media"
+    },
+    {
+     "roll": 7,
+     "name": "Astha Rai",
+     "topic": "Cyber Security"
+    },
+    {
+     "roll": 8,
+     "name": "Beijing Rai",
+     "topic": "Digital Citizenship"
+    },
+    {
+     "roll": 9,
+     "name": "Chandra Kumar Shres\u2026",
+     "topic": "Python \u2014 Variables and Operators"
+    },
+    {
+     "roll": 10,
+     "name": "David B.K.",
+     "topic": "Python \u2014 Conditionals"
+    },
+    {
+     "roll": 11,
+     "name": "Dinesh Niroula",
+     "topic": "Python \u2014 Loops"
+    },
+    {
+     "roll": 12,
+     "name": "Dipchan Karki",
+     "topic": "Python \u2014 Library Functions"
+    },
+    {
+     "roll": 13,
+     "name": "Himali Magar",
+     "topic": "Computer System and Components"
+    },
+    {
+     "roll": 14,
+     "name": "Jasmin Rai (a)",
+     "topic": "Number System Conversions"
+    },
+    {
+     "roll": 15,
+     "name": "Jasmin Rai (b)",
+     "topic": "Block Programming with Scratch"
+    },
+    {
+     "roll": 16,
+     "name": "Jastin Rijal",
+     "topic": "Web Technology \u2014 HTML"
+    },
+    {
+     "roll": 17,
+     "name": "Khushi Basnet",
+     "topic": "Web Technology \u2014 CSS"
+    },
+    {
+     "roll": 18,
+     "name": "Lapsan Lawati",
+     "topic": "Internet and Social Media"
+    },
+    {
+     "roll": 19,
+     "name": "Myarisha Magar",
+     "topic": "Cyber Security"
+    },
+    {
+     "roll": 20,
+     "name": "Ojaswi Dhakal",
+     "topic": "Digital Citizenship"
+    },
+    {
+     "roll": 21,
+     "name": "Pratigya Rai",
+     "topic": "Python \u2014 Variables and Operators"
+    },
+    {
+     "roll": 22,
+     "name": "Pronisha Shrestha",
+     "topic": "Python \u2014 Conditionals"
+    },
+    {
+     "roll": 23,
+     "name": "Riddhi Limbu",
+     "topic": "Python \u2014 Loops"
+    },
+    {
+     "roll": 24,
+     "name": "Rishab Bhandari",
+     "topic": "Python \u2014 Library Functions"
+    },
+    {
+     "roll": 25,
+     "name": "Riwen Rai",
+     "topic": "Computer System and Components"
+    },
+    {
+     "roll": 26,
+     "name": "Rohan Shrestha (a)",
+     "topic": "Number System Conversions"
+    },
+    {
+     "roll": 27,
+     "name": "Rohan Shrestha (b)",
+     "topic": "Block Programming with Scratch"
+    },
+    {
+     "roll": 28,
+     "name": "Rojina Dahal",
+     "topic": "Web Technology \u2014 HTML"
+    },
+    {
+     "roll": 29,
+     "name": "Sewang Rai",
+     "topic": "Web Technology \u2014 CSS"
+    },
+    {
+     "roll": 30,
+     "name": "Shiksha Kafle",
+     "topic": "Internet and Social Media"
+    },
+    {
+     "roll": 31,
+     "name": "Sidhant Rai",
+     "topic": "Cyber Security"
+    },
+    {
+     "roll": 32,
+     "name": "Sima Rana Magar",
+     "topic": "Digital Citizenship"
+    },
+    {
+     "roll": 33,
+     "name": "Sneha Limbu",
+     "topic": "Python \u2014 Variables and Operators"
+    },
+    {
+     "roll": 34,
+     "name": "Somiya Adhikari",
+     "topic": "Python \u2014 Conditionals"
+    },
+    {
+     "roll": 35,
+     "name": "Soniya Phiyak",
+     "topic": "Python \u2014 Loops"
+    },
+    {
+     "roll": 36,
+     "name": "Sudikshya Bardewa",
+     "topic": "Python \u2014 Library Functions"
+    },
+    {
+     "roll": 37,
+     "name": "Sumnima Rai",
+     "topic": "Computer System and Components"
+    },
+    {
+     "roll": 38,
+     "name": "Yogesh Dewan",
+     "topic": "Number System Conversions"
+    }
+   ]
+  }
+ ]
+};
+let cls='5',secIdx=0;
+const $=id=>document.getElementById(id);
+const key=()=>`pp_${cls}_${DATA[cls][secIdx].section}`;
+const load=()=>JSON.parse(localStorage.getItem(key())||'{}');
+const save=d=>localStorage.setItem(key(),JSON.stringify(d));
+function tabs(){
+ $('classTabs').innerHTML=Object.keys(DATA).map(c=>`<button class="${c==cls?'on':''}" onclick="cls='${c}';secIdx=0;tabs();refresh()">Class ${c}</button>`).join('');
+ $('secTabs').innerHTML=DATA[cls].map((s,i)=>`<button class="alt ${i==secIdx?'on':''}" onclick="secIdx=${i};tabs();refresh()">${s.section} (${s.students.length})</button>`).join('');
+}
+function refresh(){
+ const stu=DATA[cls][secIdx].students;
+ $('stu').innerHTML=stu.map(s=>`<option value="${s.roll}">Roll ${s.roll} — ${s.name}</option>`).join('');
+ onStu(); render();
+}
+function onStu(){
+ const s=DATA[cls][secIdx].students.find(x=>x.roll==$('stu').value);
+ $('roll').value=s.roll; $('topic').value=s.topic;
+ const d=load()[s.roll]||{}; $('link').value=d.link||''; $('title').value=d.title||'';
+}
+$('stu').onchange=onStu;
+function submitEntry(){
+ const link=$('link').value.trim();
+ if(!link){$('msg').innerHTML='<span class="warn">Please paste your Gamma link first.</span>';return;}
+ const d=load(); d[$('roll').value]={...(d[$('roll').value]||{}),link,title:$('title').value.trim(),at:new Date().toISOString()};
+ save(d); $('msg').innerHTML='<span class="ok">✅ Submitted! Your presentation link is saved.</span>'; render();
+}
+function setField(roll,f,v){const d=load();d[roll]={...(d[roll]||{}),[f]:v};save(d);render();}
+function render(){
+ const d=load(); let sub=0,a4=0;
+ $('rows').innerHTML=DATA[cls][secIdx].students.map(s=>{
+  const e=d[s.roll]||{}; if(e.link)sub++; if(e.a4)a4++;
+  const tot=(+e.pm||0)+(+e.sm||0);
+  return `<tr><td>${s.roll}</td><td>${s.name}</td><td>${s.topic}</td>
+  <td>${e.link?`<a href="${e.link}" target="_blank" rel="noopener">Open</a>`:'<span class="warn">Not entered</span>'}</td>
+  <td><input type="checkbox" ${e.a4?'checked':''} onchange="setField(${s.roll},'a4',this.checked)"></td>
+  <td><input type="number" min="0" max="10" step="0.5" value="${e.pm??''}" onchange="setField(${s.roll},'pm',this.value)"></td>
+  <td><input type="number" min="0" max="10" step="0.5" value="${e.sm??''}" onchange="setField(${s.roll},'sm',this.value)"></td>
+  <td><b>${tot||''}</b></td></tr>`}).join('');
+ $('summary').textContent=`Class ${cls} (${DATA[cls][secIdx].section}): ${DATA[cls][secIdx].students.length} students · Gamma link entered: ${sub} · A4 project submitted: ${a4}`;
+}
+function downloadCSV(){
+ const d=load(); let csv='Class,Section,Roll,Name,Topic,Gamma Link,Title,A4 Submitted,Project /10,Presentation /10,Total /20\n';
+ for(const c of Object.keys(DATA)) for(const sec of DATA[c]){
+  const dd=JSON.parse(localStorage.getItem(`pp_${c}_${sec.section}`)||'{}');
+  for(const s of sec.students){const e=dd[s.roll]||{};
+   csv+=[c,sec.section,s.roll,`"${s.name}"`,`"${s.topic}"`,e.link||'',`"${e.title||''}"`,e.a4?'Yes':'No',e.pm||'',e.sm||'',(+e.pm||0)+(+e.sm||0)||''].join(',')+'\n';}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+ a.download='Project-Presentation-Class5-9.csv';a.click();
+}
+tabs();refresh();
+</script></body></html>
