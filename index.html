@@ -30,10 +30,11 @@ td input{padding:6px;font-size:13px}td input[type=checkbox]{width:auto}</style><
 <p><button onclick="submitEntry()">✅ Submit Presentation</button> <button class="alt" onclick="lockSection()">🔒 Lock My Class</button></p><p id="msg"></p></div>
 <div class="card" id="adminCard"><h2 style="margin-top:0">🔐 Admin Panel — Teacher Only</h2>
 <div id="adminLogin">
-<p class="small">Only <b>karkimadan48@gmail.com</b> can open admin. First time: type that email, create your password, press <b>Set Password &amp; Login</b>. Next time: same email + password, press <b>Login</b>.</p>
+<p class="small">Only <b>karkimadan48@gmail.com</b> can open admin. First time: type that email, create your password, type the <b>Setup Code</b> given to you privately, press <b>Set Password &amp; Login</b>. Next time: same email + password, press <b>Login</b>.</p>
 <label>Admin Email</label><input id="adminEmail" type="email" placeholder="karkimadan48@gmail.com" autocomplete="username">
 <label>Password</label><input id="adminPass" type="password" placeholder="Your admin password" autocomplete="current-password">
 <label id="confirmLabel">Confirm Password (first time only)</label><input id="adminPass2" type="password" placeholder="Type password again (first time)">
+<label>Setup Code (first time only)</label><input id="setupCode" placeholder="PP-XXXXXXXX" autocomplete="off" style="text-transform:uppercase">
 <p><button onclick="adminLogin()">🔓 Login</button> <button class="alt" onclick="adminSetPassword()">Set Password &amp; Login</button></p>
 <p id="adminMsg"></p></div>
 <div id="adminPanel" style="display:none">
@@ -50,7 +51,7 @@ td input{padding:6px;font-size:13px}td input[type=checkbox]{width:auto}</style><
 <label>Current Password</label><input id="oldPass" type="password">
 <label>New Password</label><input id="newPass" type="password">
 <p><button class="alt" onclick="adminChangePassword()">Change Password</button></p><p id="changeMsg"></p></details>
-<p class="small">Note: submissions, marks and admin password save in this browser/device. Use same device for admin and download CSV regularly for backup.</p>
+<p class="small">✅ Central database ON: student submissions from any phone save in the database and show here in admin. Download CSV regularly for backup.</p>
 </div></div>
 <div class="card"><h3 style="margin-top:0">📄 Class-wise PDF</h3><p class="small">Your teacher will give your class PDF. Your <b>Class Code</b> is inside that PDF. PDF is not public here, so other people cannot see your code.</p></div>
 <div class="card"><h3 style="margin-top:0">📌 Requirements (short)</h3>
@@ -1441,11 +1442,11 @@ async function unlockSection(){
  if(!code){$('gateMsg').innerHTML='<span class="warn">Please type your class code from your PDF.</span>';return;}
  const h=await sha(secKey()+'|'+code);
  if(h!==CODE_HASHES[secKey()]){$('gateMsg').innerHTML='<span class="warn">❌ Wrong class code. Check your class PDF and try again.</span>';return;}
- sessionStorage.setItem('pp_unlock_'+secKey(),'1');
+ sessionStorage.setItem('pp_unlock_'+secKey(),'1');sessionStorage.setItem('pp_code_'+secKey(),code);
  $('classCode').value='';$('gateMsg').innerHTML='';
  updateGate();
 }
-function lockSection(){sessionStorage.removeItem('pp_unlock_'+secKey());updateGate()}
+function lockSection(){sessionStorage.removeItem('pp_unlock_'+secKey());sessionStorage.removeItem('pp_code_'+secKey());updateGate()}
 
 const $=id=>document.getElementById(id);
 const key=()=>`pp_${cls}_${DATA[cls][secIdx].section}`;
@@ -1466,12 +1467,29 @@ function onStu(){
  const d=load()[s.roll]||{}; $('link').value=d.link||''; $('title').value=d.title||''; $('phone').value=d.phone||''; $('address').value=d.address||'';
 }
 $('stu').onchange=onStu;
-function submitEntry(){
+const API='https://driveverse-server.onrender.com';
+let REMOTE={};
+async function api(path,opts={}){
+ const token=sessionStorage.getItem('pp_token');
+ const r=await fetch(API+path,{...opts,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opts.headers||{})}});
+ const body=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(body.error||('HTTP '+r.status));
+ return body;
+}
+async function submitEntry(){
  if(!isUnlocked()){$('msg').innerHTML='<span class="warn">Enter your class code first.</span>';updateGate();return;}
  const link=$('link').value.trim();
  if(!link){$('msg').innerHTML='<span class="warn">Please paste your Gamma link first.</span>';return;}
- const d=load(); d[$('roll').value]={...(d[$('roll').value]||{}),link,title:$('title').value.trim(),phone:$('phone').value.trim(),address:$('address').value.trim(),at:new Date().toISOString()};
- save(d); $('msg').innerHTML='<span class="ok">✅ Submitted! Your presentation link is saved.</span>'; renderAdmin();
+ const s=DATA[cls][secIdx].students.find(x=>x.roll==$('roll').value);
+ const payload={cls,section:DATA[cls][secIdx].section,roll:Number($('roll').value),code:sessionStorage.getItem('pp_code_'+secKey())||'',link,title:$('title').value.trim(),phone:$('phone').value.trim(),address:$('address').value.trim(),name:s?s.name:'',topic:$('topic').value};
+ $('msg').innerHTML='Saving to database... please wait (first time may take up to 1 minute).';
+ try{
+  await api('/portal/submit',{method:'POST',body:JSON.stringify(payload)});
+  const d=load();d[$('roll').value]={...(d[$('roll').value]||{}),link,title:payload.title,phone:payload.phone,address:payload.address,at:new Date().toISOString()};save(d);
+  $('msg').innerHTML='<span class="ok">✅ Submitted! Saved in central database. Your teacher can see it in admin.</span>';
+ }catch(e){
+  $('msg').innerHTML='<span class="warn">❌ Not saved: '+esc(e.message)+'. Check internet / class code and submit again.</span>';
+ }
 }
 
 const ADMIN_EMAIL='karkimadan48@gmail.com';
@@ -1480,38 +1498,48 @@ function adminMsg(m,ok){$('adminMsg').innerHTML=`<span class="${ok?'ok':'warn'}"
 async function adminSetPassword(){
  const em=$('adminEmail').value.trim().toLowerCase(),p1=$('adminPass').value,p2=$('adminPass2').value;
  if(em!==ADMIN_EMAIL)return adminMsg('❌ Only karkimadan48@gmail.com can be admin.');
- if(localStorage.getItem('pp_admin_hash'))return adminMsg('Password already set. Use Login, or change password inside admin.');
  if(p1.length<6)return adminMsg('Password must be at least 6 characters.');
  if(p1!==p2)return adminMsg('❌ Password and confirm password do not match.');
- localStorage.setItem('pp_admin_hash',await sha(em+':'+p1));
- sessionStorage.setItem('pp_admin','1');showAdmin();adminMsg('✅ Password set. Welcome!',1);
+ adminMsg('Setting password in database... please wait.');
+ try{
+  const r=await api('/portal/admin/set-password',{method:'POST',body:JSON.stringify({email:em,password:p1,setupCode:$('setupCode').value.trim()})});
+  sessionStorage.setItem('pp_token',r.token);sessionStorage.setItem('pp_admin','1');showAdmin();adminMsg('✅ Password set in database. Welcome!',1);
+ }catch(e){adminMsg('❌ '+e.message);}
 }
 async function adminLogin(){
- const em=$('adminEmail').value.trim().toLowerCase(),p1=$('adminPass').value,h=localStorage.getItem('pp_admin_hash');
+ const em=$('adminEmail').value.trim().toLowerCase(),p1=$('adminPass').value;
  if(em!==ADMIN_EMAIL)return adminMsg('❌ Only karkimadan48@gmail.com can login.');
- if(!h)return adminMsg('First time: create password and press Set Password & Login.');
- if(await sha(em+':'+p1)!==h)return adminMsg('❌ Wrong password.');
- sessionStorage.setItem('pp_admin','1');showAdmin();
+ adminMsg('Logging in... please wait (first time may take up to 1 minute).');
+ try{
+  const r=await api('/portal/admin/login',{method:'POST',body:JSON.stringify({email:em,password:p1})});
+  sessionStorage.setItem('pp_token',r.token);sessionStorage.setItem('pp_admin','1');showAdmin();
+ }catch(e){adminMsg('❌ '+e.message);}
 }
-function adminLogout(){sessionStorage.removeItem('pp_admin');showAdmin()}
+async function adminLogout(){try{await api('/portal/admin/logout',{method:'POST',body:'{}'});}catch(e){}sessionStorage.removeItem('pp_admin');sessionStorage.removeItem('pp_token');REMOTE={};showAdmin()}
 async function adminChangePassword(){
- const h=localStorage.getItem('pp_admin_hash');
- if(await sha(ADMIN_EMAIL+':'+$('oldPass').value)!==h){$('changeMsg').innerHTML='<span class="warn">❌ Current password wrong.</span>';return;}
  if($('newPass').value.length<6){$('changeMsg').innerHTML='<span class="warn">New password at least 6 characters.</span>';return;}
- localStorage.setItem('pp_admin_hash',await sha(ADMIN_EMAIL+':'+$('newPass').value));
- $('changeMsg').innerHTML='<span class="ok">✅ Password changed.</span>';
+ try{await api('/portal/admin/change-password',{method:'POST',body:JSON.stringify({oldPassword:$('oldPass').value,newPassword:$('newPass').value})});
+ $('changeMsg').innerHTML='<span class="ok">✅ Password changed in database.</span>';}
+ catch(e){$('changeMsg').innerHTML='<span class="warn">❌ '+esc(e.message)+'</span>';}
+}
+async function fetchRemote(){
+ try{const r=await api('/portal/admin/entries');REMOTE=r.entries||{};}
+ catch(e){$('adminSummary').textContent='Database load failed: '+e.message+' — login again.';}
+ renderAdmin();
 }
 function showAdmin(){
- const on=sessionStorage.getItem('pp_admin')==='1';
+ const on=sessionStorage.getItem('pp_admin')==='1'&&!!sessionStorage.getItem('pp_token');
  $('adminLogin').style.display=on?'none':'block';
  $('adminPanel').style.display=on?'block':'none';
- if(on)renderAdmin();
+ if(on)fetchRemote();
  updateGate();
 }
-function loadSec(c,sec){return JSON.parse(localStorage.getItem(`pp_${c}_${sec}`)||'{}')}
-function setFieldAdmin(c,sec,roll,f,v){
- const k=`pp_${c}_${sec}`,d=JSON.parse(localStorage.getItem(k)||'{}');
- d[roll]={...(d[roll]||{}),[f]:v};localStorage.setItem(k,JSON.stringify(d));renderAdmin();
+function loadSec(c,sec){const out={};for(const [k,e] of Object.entries(REMOTE)){const parts=k.split('|');if(parts[0]===c&&parts[1]===sec)out[parts[2]]=e;}return out;}
+async function setFieldAdmin(c,sec,roll,f,v){
+ const key=c+'|'+sec+'|'+roll;
+ REMOTE[key]={...(REMOTE[key]||{}),cls:c,section:sec,roll,[f]:v};renderAdmin();
+ try{const r=await api('/portal/admin/update',{method:'POST',body:JSON.stringify({key,field:f,value:v})});REMOTE[key]=r.entry;renderAdmin();}
+ catch(e){alert('Not saved in database: '+e.message);fetchRemote();}
 }
 function statusOf(e){return e.link&&e.a4?'✅ Completed':(!e.link&&!e.a4?'❌ Not submitted':'⚠️ Incomplete')}
 function esc(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
