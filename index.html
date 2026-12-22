@@ -21,12 +21,33 @@ td input{padding:6px;font-size:13px}td input[type=checkbox]{width:auto}</style><
 <div><label>Your Topic</label><input id="topic" readonly></div></div>
 <label>Gamma Presentation Link (gamma.app)</label><input id="link" placeholder="https://gamma.app/docs/...">
 <label>Presentation Title</label><input id="title" placeholder="Write your presentation title">
+<div class="grid"><div><label>Phone Number</label><input id="phone" inputmode="tel" placeholder="98XXXXXXXX"></div>
+<div><label>Address</label><input id="address" placeholder="Village / Tole, Ward"></div></div>
 <p><button onclick="submitEntry()">✅ Submit Presentation</button></p><p id="msg"></p></div>
-<div class="card"><h2 style="margin-top:0">👨‍🏫 Teacher View — submissions &amp; marks</h2>
-<p class="small">Tick <b>A4 Project Submitted</b> when student brings handwritten project. Enter Project marks /10 and Presentation marks /10. Total /20 calculates automatically. Data saves in this browser — download Excel/CSV anytime.</p>
-<p><button class="alt" onclick="downloadCSV()">⬇ Download Excel (CSV)</button> <button class="alt" onclick="window.print()">🖨 Print</button></p>
-<div style="overflow-x:auto"><table><thead><tr><th>Roll</th><th>Name</th><th>Topic</th><th>Gamma Link</th><th>A4 Submitted</th><th>Project /10</th><th>Presentation /10</th><th>Total /20</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="small" id="summary"></p></div>
+<div class="card" id="adminCard"><h2 style="margin-top:0">🔐 Admin Panel — Teacher Only</h2>
+<div id="adminLogin">
+<p class="small">Only <b>karkimadan48@gmail.com</b> can open admin. First time: type that email, create your password, press <b>Set Password &amp; Login</b>. Next time: same email + password, press <b>Login</b>.</p>
+<label>Admin Email</label><input id="adminEmail" type="email" placeholder="karkimadan48@gmail.com" autocomplete="username">
+<label>Password</label><input id="adminPass" type="password" placeholder="Your admin password" autocomplete="current-password">
+<label id="confirmLabel">Confirm Password (first time only)</label><input id="adminPass2" type="password" placeholder="Type password again (first time)">
+<p><button onclick="adminLogin()">🔓 Login</button> <button class="alt" onclick="adminSetPassword()">Set Password &amp; Login</button></p>
+<p id="adminMsg"></p></div>
+<div id="adminPanel" style="display:none">
+<p class="small ok">✅ Logged in as karkimadan48@gmail.com <button class="alt" onclick="adminLogout()">Logout</button></p>
+<div class="grid">
+<div><label>Class</label><select id="fClass" onchange="renderAdmin()"><option value="">All Classes</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
+<div><label>Status</label><select id="fStatus" onchange="renderAdmin()"><option value="">All Students</option><option value="completed">✅ Completed (Gamma + A4)</option><option value="gamma">Presentation Link Submitted</option><option value="a4">A4 Project Submitted</option><option value="presented">Presentation Done</option><option value="not">❌ Not Submitted</option><option value="incomplete">⚠️ Incomplete</option></select></div>
+<div><label>Search name / roll / phone</label><input id="fSearch" oninput="renderAdmin()" placeholder="Search..."></div>
+<div><label>Section</label><input id="fSection" oninput="renderAdmin()" placeholder="Section name (optional)"></div></div>
+<p><button class="alt" onclick="downloadCSV()">⬇ Download Excel (CSV) — All Classes</button> <button class="alt" onclick="window.print()">🖨 Print</button></p>
+<p class="small" id="adminSummary"></p>
+<div style="overflow-x:auto"><table><thead><tr><th>Class</th><th>Section</th><th>Roll</th><th>Name</th><th>Phone</th><th>Address</th><th>Topic</th><th>Gamma Presentation</th><th>A4 Submitted</th><th>Presented</th><th>Project /10</th><th>Presentation /10</th><th>Total /20</th><th>Status</th></tr></thead><tbody id="adminRows"></tbody></table></div>
+<details style="margin-top:12px"><summary><b>Change admin password</b></summary>
+<label>Current Password</label><input id="oldPass" type="password">
+<label>New Password</label><input id="newPass" type="password">
+<p><button class="alt" onclick="adminChangePassword()">Change Password</button></p><p id="changeMsg"></p></details>
+<p class="small">Note: submissions, marks and admin password save in this browser/device. Use same device for admin and download CSV regularly for backup.</p>
+</div></div>
 <div class="card"><h3 style="margin-top:0">📄 Class-wise PDF (requirements + your topic)</h3><p class="small"><a href="Class-5-Project-Presentation-10-10-Marks.pdf">Class 5 PDF</a> <a href="Class-6-Project-Presentation-10-10-Marks.pdf">Class 6 PDF</a> <a href="Class-7-Project-Presentation-10-10-Marks.pdf">Class 7 PDF</a> <a href="Class-8-Project-Presentation-10-10-Marks.pdf">Class 8 PDF</a> <a href="Class-9-Project-Presentation-10-10-Marks.pdf">Class 9 PDF</a></p></div>
 <div class="card"><h3 style="margin-top:0">📌 Requirements (short)</h3>
 <p class="small"><b>Project (10):</b> Handwritten on A4 paper, 4–8 pages, cover page with name/class/roll/topic, introduction, main content with 2 diagrams, conclusion. Bring to school and submit.<br>
@@ -1412,42 +1433,103 @@ function tabs(){
 function refresh(){
  const stu=DATA[cls][secIdx].students;
  $('stu').innerHTML=stu.map(s=>`<option value="${s.roll}">Roll ${s.roll} — ${s.name}</option>`).join('');
- onStu(); render();
+ onStu();
 }
 function onStu(){
  const s=DATA[cls][secIdx].students.find(x=>x.roll==$('stu').value);
  $('roll').value=s.roll; $('topic').value=s.topic;
- const d=load()[s.roll]||{}; $('link').value=d.link||''; $('title').value=d.title||'';
+ const d=load()[s.roll]||{}; $('link').value=d.link||''; $('title').value=d.title||''; $('phone').value=d.phone||''; $('address').value=d.address||'';
 }
 $('stu').onchange=onStu;
 function submitEntry(){
  const link=$('link').value.trim();
  if(!link){$('msg').innerHTML='<span class="warn">Please paste your Gamma link first.</span>';return;}
- const d=load(); d[$('roll').value]={...(d[$('roll').value]||{}),link,title:$('title').value.trim(),at:new Date().toISOString()};
- save(d); $('msg').innerHTML='<span class="ok">✅ Submitted! Your presentation link is saved.</span>'; render();
+ const d=load(); d[$('roll').value]={...(d[$('roll').value]||{}),link,title:$('title').value.trim(),phone:$('phone').value.trim(),address:$('address').value.trim(),at:new Date().toISOString()};
+ save(d); $('msg').innerHTML='<span class="ok">✅ Submitted! Your presentation link is saved.</span>'; renderAdmin();
 }
-function setField(roll,f,v){const d=load();d[roll]={...(d[roll]||{}),[f]:v};save(d);render();}
-function render(){
- const d=load(); let sub=0,a4=0;
- $('rows').innerHTML=DATA[cls][secIdx].students.map(s=>{
-  const e=d[s.roll]||{}; if(e.link)sub++; if(e.a4)a4++;
-  const tot=(+e.pm||0)+(+e.sm||0);
-  return `<tr><td>${s.roll}</td><td>${s.name}</td><td>${s.topic}</td>
-  <td>${e.link?`<a href="${e.link}" target="_blank" rel="noopener">Open</a>`:'<span class="warn">Not entered</span>'}</td>
-  <td><input type="checkbox" ${e.a4?'checked':''} onchange="setField(${s.roll},'a4',this.checked)"></td>
-  <td><input type="number" min="0" max="10" step="0.5" value="${e.pm??''}" onchange="setField(${s.roll},'pm',this.value)"></td>
-  <td><input type="number" min="0" max="10" step="0.5" value="${e.sm??''}" onchange="setField(${s.roll},'sm',this.value)"></td>
-  <td><b>${tot||''}</b></td></tr>`}).join('');
- $('summary').textContent=`Class ${cls} (${DATA[cls][secIdx].section}): ${DATA[cls][secIdx].students.length} students · Gamma link entered: ${sub} · A4 project submitted: ${a4}`;
+
+const ADMIN_EMAIL='karkimadan48@gmail.com';
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function adminMsg(m,ok){$('adminMsg').innerHTML=`<span class="${ok?'ok':'warn'}">${m}</span>`}
+async function adminSetPassword(){
+ const em=$('adminEmail').value.trim().toLowerCase(),p1=$('adminPass').value,p2=$('adminPass2').value;
+ if(em!==ADMIN_EMAIL)return adminMsg('❌ Only karkimadan48@gmail.com can be admin.');
+ if(localStorage.getItem('pp_admin_hash'))return adminMsg('Password already set. Use Login, or change password inside admin.');
+ if(p1.length<6)return adminMsg('Password must be at least 6 characters.');
+ if(p1!==p2)return adminMsg('❌ Password and confirm password do not match.');
+ localStorage.setItem('pp_admin_hash',await sha(em+':'+p1));
+ sessionStorage.setItem('pp_admin','1');showAdmin();adminMsg('✅ Password set. Welcome!',1);
+}
+async function adminLogin(){
+ const em=$('adminEmail').value.trim().toLowerCase(),p1=$('adminPass').value,h=localStorage.getItem('pp_admin_hash');
+ if(em!==ADMIN_EMAIL)return adminMsg('❌ Only karkimadan48@gmail.com can login.');
+ if(!h)return adminMsg('First time: create password and press Set Password & Login.');
+ if(await sha(em+':'+p1)!==h)return adminMsg('❌ Wrong password.');
+ sessionStorage.setItem('pp_admin','1');showAdmin();
+}
+function adminLogout(){sessionStorage.removeItem('pp_admin');showAdmin()}
+async function adminChangePassword(){
+ const h=localStorage.getItem('pp_admin_hash');
+ if(await sha(ADMIN_EMAIL+':'+$('oldPass').value)!==h){$('changeMsg').innerHTML='<span class="warn">❌ Current password wrong.</span>';return;}
+ if($('newPass').value.length<6){$('changeMsg').innerHTML='<span class="warn">New password at least 6 characters.</span>';return;}
+ localStorage.setItem('pp_admin_hash',await sha(ADMIN_EMAIL+':'+$('newPass').value));
+ $('changeMsg').innerHTML='<span class="ok">✅ Password changed.</span>';
+}
+function showAdmin(){
+ const on=sessionStorage.getItem('pp_admin')==='1';
+ $('adminLogin').style.display=on?'none':'block';
+ $('adminPanel').style.display=on?'block':'none';
+ if(on)renderAdmin();
+}
+function loadSec(c,sec){return JSON.parse(localStorage.getItem(`pp_${c}_${sec}`)||'{}')}
+function setFieldAdmin(c,sec,roll,f,v){
+ const k=`pp_${c}_${sec}`,d=JSON.parse(localStorage.getItem(k)||'{}');
+ d[roll]={...(d[roll]||{}),[f]:v};localStorage.setItem(k,JSON.stringify(d));renderAdmin();
+}
+function statusOf(e){return e.link&&e.a4?'✅ Completed':(!e.link&&!e.a4?'❌ Not submitted':'⚠️ Incomplete')}
+function esc(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function renderAdmin(){
+ if(sessionStorage.getItem('pp_admin')!=='1')return;
+ const fc=$('fClass').value,fs=$('fStatus').value,q=$('fSearch').value.trim().toLowerCase(),fsec=$('fSection').value.trim().toLowerCase();
+ let total=0,gamma=0,a4=0,done=0,presented=0,shown=0,rows='';
+ for(const c of Object.keys(DATA))for(const sec of DATA[c]){
+  const d=loadSec(c,sec.section);
+  for(const s of sec.students){
+   const e=d[s.roll]||{};total++;if(e.link)gamma++;if(e.a4)a4++;if(e.link&&e.a4)done++;if(e.presented)presented++;
+   if(fc&&c!==fc)continue;
+   if(fsec&&!sec.section.toLowerCase().includes(fsec))continue;
+   if(fs==='completed'&&!(e.link&&e.a4))continue;
+   if(fs==='gamma'&&!e.link)continue;
+   if(fs==='a4'&&!e.a4)continue;
+   if(fs==='presented'&&!e.presented)continue;
+   if(fs==='not'&&(e.link||e.a4))continue;
+   if(fs==='incomplete'&&!((e.link||e.a4)&&!(e.link&&e.a4)))continue;
+   if(q&&!(`${s.name} ${s.roll} ${e.phone||''}`.toLowerCase().includes(q)))continue;
+   shown++;const tot=(+e.pm||0)+(+e.sm||0);
+   rows+=`<tr><td>${c}</td><td>${esc(sec.section)}</td><td>${s.roll}</td><td><b>${esc(s.name)}</b></td>
+   <td><input value="${esc(e.phone||'')}" placeholder="Phone" onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'phone',this.value)"></td>
+   <td><input value="${esc(e.address||'')}" placeholder="Address" onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'address',this.value)"></td>
+   <td>${esc(s.topic)}</td>
+   <td>${e.link?`<a href="${esc(e.link)}" target="_blank" rel="noopener">Open Gamma</a><br><span class="small">${esc(e.title||'')}</span>`:'<span class="warn">Not entered</span>'}</td>
+   <td><input type="checkbox" ${e.a4?'checked':''} onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'a4',this.checked)"></td>
+   <td><input type="checkbox" ${e.presented?'checked':''} onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'presented',this.checked)"></td>
+   <td><input type="number" min="0" max="10" step="0.5" value="${e.pm??''}" onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'pm',this.value)"></td>
+   <td><input type="number" min="0" max="10" step="0.5" value="${e.sm??''}" onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'sm',this.value)"></td>
+   <td><b>${tot||''}</b></td><td>${statusOf(e)}</td></tr>`;
+  }
+ }
+ $('adminRows').innerHTML=rows||'<tr><td colspan="14">No student found.</td></tr>';
+ $('adminSummary').textContent=`All classes: ${total} students · Gamma submitted: ${gamma} · A4 submitted: ${a4} · Presented: ${presented} · Completed (Gamma+A4): ${done} · Showing: ${shown}`;
 }
 function downloadCSV(){
- const d=load(); let csv='Class,Section,Roll,Name,Topic,Gamma Link,Title,A4 Submitted,Project /10,Presentation /10,Total /20\n';
- for(const c of Object.keys(DATA)) for(const sec of DATA[c]){
-  const dd=JSON.parse(localStorage.getItem(`pp_${c}_${sec.section}`)||'{}');
+ if(sessionStorage.getItem('pp_admin')!=='1')return;
+ let csv='Class,Section,Roll,Name,Phone,Address,Topic,Gamma Link,Title,A4 Submitted,Presented,Project /10,Presentation /10,Total /20,Status\n';
+ for(const c of Object.keys(DATA))for(const sec of DATA[c]){
+  const dd=loadSec(c,sec.section);
   for(const s of sec.students){const e=dd[s.roll]||{};
-   csv+=[c,sec.section,s.roll,`"${s.name}"`,`"${s.topic}"`,e.link||'',`"${e.title||''}"`,e.a4?'Yes':'No',e.pm||'',e.sm||'',(+e.pm||0)+(+e.sm||0)||''].join(',')+'\n';}}
+   csv+=[c,`"${sec.section}"`,s.roll,`"${s.name}"`,`"${e.phone||''}"`,`"${e.address||''}"`,`"${s.topic}"`,e.link||'',`"${e.title||''}"`,e.a4?'Yes':'No',e.presented?'Yes':'No',e.pm||'',e.sm||'',(+e.pm||0)+(+e.sm||0)||'',`"${statusOf(e)}"`].join(',')+'\n';}}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
- a.download='Project-Presentation-Class5-9.csv';a.click();
+ a.download='Project-Presentation-Class5-9-Admin.csv';a.click();
 }
-tabs();refresh();
+tabs();refresh();showAdmin();
 </script></body></html>
