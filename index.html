@@ -14,7 +14,11 @@ td input{padding:6px;font-size:13px}td input[type=checkbox]{width:auto}</style><
 <main>
 <div class="card"><b>Select your class:</b><div class="tabs" id="classTabs" style="margin-top:10px"></div>
 <div class="tabs" id="secTabs" style="margin-top:8px"></div></div>
-<div class="card"><h2 style="margin-top:0">✍️ Student Entry — enter your presentation</h2>
+<div class="card" id="gateCard"><h2 style="margin-top:0">🔑 Enter Your Class Code</h2>
+<p class="small">Select your class and section above, then type the <b>Class Code</b> from your class PDF. Without the code, student list and entry will not open. Do not share your class code with other classes.</p>
+<label>Class Code</label><input id="classCode" placeholder="Example: 5NG-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase">
+<p><button onclick="unlockSection()">🔓 Open My Class</button></p><p id="gateMsg"></p></div>
+<div class="card" id="entryCard" style="display:none"><h2 style="margin-top:0">✍️ Student Entry — enter your presentation</h2>
 <p class="small">1) Select class and section above. 2) Select your name — your roll number and topic will come automatically. 3) Paste your <b>Gamma presentation link</b> and submit. Handwritten A4 project bring to school and submit by hand.</p>
 <label>Your Name</label><select id="stu"></select>
 <div class="grid"><div><label>Roll Number</label><input id="roll" readonly></div>
@@ -23,7 +27,7 @@ td input{padding:6px;font-size:13px}td input[type=checkbox]{width:auto}</style><
 <label>Presentation Title</label><input id="title" placeholder="Write your presentation title">
 <div class="grid"><div><label>Phone Number</label><input id="phone" inputmode="tel" placeholder="98XXXXXXXX"></div>
 <div><label>Address</label><input id="address" placeholder="Village / Tole, Ward"></div></div>
-<p><button onclick="submitEntry()">✅ Submit Presentation</button></p><p id="msg"></p></div>
+<p><button onclick="submitEntry()">✅ Submit Presentation</button> <button class="alt" onclick="lockSection()">🔒 Lock My Class</button></p><p id="msg"></p></div>
 <div class="card" id="adminCard"><h2 style="margin-top:0">🔐 Admin Panel — Teacher Only</h2>
 <div id="adminLogin">
 <p class="small">Only <b>karkimadan48@gmail.com</b> can open admin. First time: type that email, create your password, press <b>Set Password &amp; Login</b>. Next time: same email + password, press <b>Login</b>.</p>
@@ -48,7 +52,7 @@ td input{padding:6px;font-size:13px}td input[type=checkbox]{width:auto}</style><
 <p><button class="alt" onclick="adminChangePassword()">Change Password</button></p><p id="changeMsg"></p></details>
 <p class="small">Note: submissions, marks and admin password save in this browser/device. Use same device for admin and download CSV regularly for backup.</p>
 </div></div>
-<div class="card"><h3 style="margin-top:0">📄 Class-wise PDF (requirements + your topic)</h3><p class="small"><a href="Class-5-Project-Presentation-10-10-Marks.pdf">Class 5 PDF</a> <a href="Class-6-Project-Presentation-10-10-Marks.pdf">Class 6 PDF</a> <a href="Class-7-Project-Presentation-10-10-Marks.pdf">Class 7 PDF</a> <a href="Class-8-Project-Presentation-10-10-Marks.pdf">Class 8 PDF</a> <a href="Class-9-Project-Presentation-10-10-Marks.pdf">Class 9 PDF</a></p></div>
+<div class="card"><h3 style="margin-top:0">📄 Class-wise PDF</h3><p class="small">Your teacher will give your class PDF. Your <b>Class Code</b> is inside that PDF. PDF is not public here, so other people cannot see your code.</p></div>
 <div class="card"><h3 style="margin-top:0">📌 Requirements (short)</h3>
 <p class="small"><b>Project (10):</b> Handwritten on A4 paper, 4–8 pages, cover page with name/class/roll/topic, introduction, main content with 2 diagrams, conclusion. Bring to school and submit.<br>
 <b>Presentation (10):</b> Make in Gamma (gamma.app), 8–10 slides, edit yourself, present 3–5 minutes in own words, answer 2 teacher questions, enter Gamma link in this portal.</p></div>
@@ -1422,13 +1426,34 @@ const DATA={
  ]
 };
 let cls='5',secIdx=0;
+
+const CODE_HASHES={"5|Narayan Gopal": "54a90dd952d3edb3c23ff01dadec462b4a363a5593676315b82c27d8d4342737", "6|Aruna": "d1c5a91b0736d9852fef76b7d7e8f1332728a10724aed8a3ba4ab1f295f1132c", "6|Taradevi": "5cd815bcc26ef8d814267211f333b703179869cf08d79ef90427c29cd35a2d86", "7|Premdhoj": "59c657b28c23439a777d082249ace76d81d50b88392ed61a89aa15737220e76b", "7|Natikaji": "4d0d1b024ac7321362bf19ebef0dc5081a741507216f640d95f2263269a4177e", "8|Indra Bahadur": "735a74a29ff7ed26429156612e1a690c7fdbc575602e8e8faff2b80f080505ae", "9|Nagarkoti": "dc037a7afe3c659a1ac48aa9ac4854f588831bec9cfe8ce76a470a9763247eab"};
+function secKey(){return cls+'|'+DATA[cls][secIdx].section}
+function isUnlocked(){return sessionStorage.getItem('pp_admin')==='1'||sessionStorage.getItem('pp_unlock_'+secKey())==='1'}
+function updateGate(){
+ const open=isUnlocked();
+ $('gateCard').style.display=open?'none':'block';
+ $('entryCard').style.display=open?'block':'none';
+ if(open)refresh();
+}
+async function unlockSection(){
+ const code=$('classCode').value.trim().toUpperCase().replace(/\s+/g,'');
+ if(!code){$('gateMsg').innerHTML='<span class="warn">Please type your class code from your PDF.</span>';return;}
+ const h=await sha(secKey()+'|'+code);
+ if(h!==CODE_HASHES[secKey()]){$('gateMsg').innerHTML='<span class="warn">❌ Wrong class code. Check your class PDF and try again.</span>';return;}
+ sessionStorage.setItem('pp_unlock_'+secKey(),'1');
+ $('classCode').value='';$('gateMsg').innerHTML='';
+ updateGate();
+}
+function lockSection(){sessionStorage.removeItem('pp_unlock_'+secKey());updateGate()}
+
 const $=id=>document.getElementById(id);
 const key=()=>`pp_${cls}_${DATA[cls][secIdx].section}`;
 const load=()=>JSON.parse(localStorage.getItem(key())||'{}');
 const save=d=>localStorage.setItem(key(),JSON.stringify(d));
 function tabs(){
- $('classTabs').innerHTML=Object.keys(DATA).map(c=>`<button class="${c==cls?'on':''}" onclick="cls='${c}';secIdx=0;tabs();refresh()">Class ${c}</button>`).join('');
- $('secTabs').innerHTML=DATA[cls].map((s,i)=>`<button class="alt ${i==secIdx?'on':''}" onclick="secIdx=${i};tabs();refresh()">${s.section} (${s.students.length})</button>`).join('');
+ $('classTabs').innerHTML=Object.keys(DATA).map(c=>`<button class="${c==cls?'on':''}" onclick="cls='${c}';secIdx=0;tabs();updateGate()">Class ${c}</button>`).join('');
+ $('secTabs').innerHTML=DATA[cls].map((s,i)=>`<button class="alt ${i==secIdx?'on':''}" onclick="secIdx=${i};tabs();updateGate()">${s.section} (${s.students.length})</button>`).join('');
 }
 function refresh(){
  const stu=DATA[cls][secIdx].students;
@@ -1442,6 +1467,7 @@ function onStu(){
 }
 $('stu').onchange=onStu;
 function submitEntry(){
+ if(!isUnlocked()){$('msg').innerHTML='<span class="warn">Enter your class code first.</span>';updateGate();return;}
  const link=$('link').value.trim();
  if(!link){$('msg').innerHTML='<span class="warn">Please paste your Gamma link first.</span>';return;}
  const d=load(); d[$('roll').value]={...(d[$('roll').value]||{}),link,title:$('title').value.trim(),phone:$('phone').value.trim(),address:$('address').value.trim(),at:new Date().toISOString()};
@@ -1480,6 +1506,7 @@ function showAdmin(){
  $('adminLogin').style.display=on?'none':'block';
  $('adminPanel').style.display=on?'block':'none';
  if(on)renderAdmin();
+ updateGate();
 }
 function loadSec(c,sec){return JSON.parse(localStorage.getItem(`pp_${c}_${sec}`)||'{}')}
 function setFieldAdmin(c,sec,roll,f,v){
@@ -1531,5 +1558,5 @@ function downloadCSV(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
  a.download='Project-Presentation-Class5-9-Admin.csv';a.click();
 }
-tabs();refresh();showAdmin();
+tabs();showAdmin();updateGate();
 </script></body></html>
