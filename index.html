@@ -30,12 +30,14 @@ td input{padding:6px;font-size:13px}td input[type=checkbox]{width:auto}</style><
 <p><button onclick="submitEntry()">✅ Submit Presentation</button> <button class="alt" onclick="lockSection()">🔒 Lock My Class</button></p><p id="msg"></p></div>
 <div class="card" id="adminCard"><h2 style="margin-top:0">🔐 Admin Panel — Teacher Only</h2>
 <div id="adminLogin">
-<p class="small">Only <b>karkimadan48@gmail.com</b> can open admin. First time: type that email, create your password, type the <b>Setup Code</b> given to you privately, press <b>Set Password &amp; Login</b>. Next time: same email + password, press <b>Login</b>.</p>
-<label>Admin Email</label><input id="adminEmail" type="email" placeholder="karkimadan48@gmail.com" autocomplete="username">
-<label>Password</label><input id="adminPass" type="password" placeholder="Your admin password" autocomplete="current-password">
-<label id="confirmLabel">Confirm Password (first time only)</label><input id="adminPass2" type="password" placeholder="Type password again (first time)">
+<p class="small" id="adminIntro">Only <b>karkimadan48@gmail.com</b> can open admin. Checking password setup…</p>
+<label>Admin Email</label><input id="adminEmail" type="email" value="karkimadan48@gmail.com" placeholder="karkimadan48@gmail.com" autocomplete="username">
+<label>Password</label><input id="adminPass" type="password" placeholder="Your admin password" autocomplete="current-password" onkeydown="if(event.key==='Enter')adminPrimary()">
+<div id="adminSetupFields" style="display:none">
+<label id="confirmLabel">Confirm Password (first time only)</label><input id="adminPass2" type="password" placeholder="Type password again (first time)" autocomplete="new-password">
 <label>Setup Code (first time only)</label><input id="setupCode" placeholder="PP-XXXXXXXX" autocomplete="off" style="text-transform:uppercase">
-<p><button onclick="adminLogin()">🔓 Login</button> <button class="alt" onclick="adminSetPassword()">Set Password &amp; Login</button></p>
+</div>
+<p><button id="adminLoginBtn" onclick="adminLogin()">🔓 Login</button> <button class="alt" id="adminSetBtn" style="display:none" onclick="adminSetPassword()">Set Password &amp; Login</button></p>
 <p id="adminMsg"></p></div>
 <div id="adminPanel" style="display:none">
 <p class="small ok">✅ Logged in as karkimadan48@gmail.com <button class="alt" onclick="adminLogout()">Logout</button></p>
@@ -1495,6 +1497,29 @@ async function submitEntry(){
 const ADMIN_EMAIL='karkimadan48@gmail.com';
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function adminMsg(m,ok){$('adminMsg').innerHTML=`<span class="${ok?'ok':'warn'}">${m}</span>`}
+let ADMIN_SET=null; // null=checking, true=password already set (login only), false=first-time setup
+function applyAdminMode(){
+ const setup=ADMIN_SET===false;
+ $('adminSetupFields').style.display=setup?'block':'none';
+ $('adminSetBtn').style.display=setup?'':'none';
+ $('adminLoginBtn').style.display=setup?'none':'';
+ $('adminPass').autocomplete=setup?'new-password':'current-password';
+ $('adminIntro').innerHTML=setup
+  ?'Only <b>karkimadan48@gmail.com</b> can open admin. First time: create your password, type the <b>Setup Code</b> given to you privately, press <b>Set Password &amp; Login</b>.'
+  :(ADMIN_SET===true
+   ?'Only <b>karkimadan48@gmail.com</b> can open admin. ✅ Password is already set — just type your email + password and press <b>Login</b>. No need to set password again.'
+   :'Only <b>karkimadan48@gmail.com</b> can open admin. Checking password setup…');
+}
+function adminPrimary(){if(ADMIN_SET===false)adminSetPassword();else adminLogin();}
+async function checkAdminSet(attempt=0){
+ try{
+  const r=await api('/portal/health');
+  ADMIN_SET=!!r.adminSet;applyAdminMode();
+ }catch(e){
+  // Server may be waking (free tier). Keep login-only UI; retry quietly.
+  if(attempt<5)setTimeout(()=>checkAdminSet(attempt+1),8000);
+ }
+}
 async function adminSetPassword(){
  const em=$('adminEmail').value.trim().toLowerCase(),p1=$('adminPass').value,p2=$('adminPass2').value;
  if(em!==ADMIN_EMAIL)return adminMsg('❌ Only karkimadan48@gmail.com can be admin.');
@@ -1503,7 +1528,7 @@ async function adminSetPassword(){
  adminMsg('Setting password in database... please wait.');
  try{
   const r=await api('/portal/admin/set-password',{method:'POST',body:JSON.stringify({email:em,password:p1,setupCode:$('setupCode').value.trim()})});
-  sessionStorage.setItem('pp_token',r.token);sessionStorage.setItem('pp_admin','1');showAdmin();adminMsg('✅ Password set in database. Welcome!',1);
+  sessionStorage.setItem('pp_token',r.token);sessionStorage.setItem('pp_admin','1');ADMIN_SET=true;applyAdminMode();showAdmin();adminMsg('✅ Password set in database. Welcome!',1);
  }catch(e){adminMsg('❌ '+e.message);}
 }
 async function adminLogin(){
@@ -1515,7 +1540,7 @@ async function adminLogin(){
   sessionStorage.setItem('pp_token',r.token);sessionStorage.setItem('pp_admin','1');showAdmin();
  }catch(e){adminMsg('❌ '+e.message);}
 }
-async function adminLogout(){try{await api('/portal/admin/logout',{method:'POST',body:'{}'});}catch(e){}sessionStorage.removeItem('pp_admin');sessionStorage.removeItem('pp_token');REMOTE={};showAdmin()}
+async function adminLogout(){try{await api('/portal/admin/logout',{method:'POST',body:'{}'});}catch(e){}sessionStorage.removeItem('pp_admin');sessionStorage.removeItem('pp_token');REMOTE={};$('adminPass').value='';$('adminPass2').value='';$('setupCode').value='';applyAdminMode();showAdmin();checkAdminSet()}
 async function adminChangePassword(){
  if($('newPass').value.length<6){$('changeMsg').innerHTML='<span class="warn">New password at least 6 characters.</span>';return;}
  try{await api('/portal/admin/change-password',{method:'POST',body:JSON.stringify({oldPassword:$('oldPass').value,newPassword:$('newPass').value})});
@@ -1586,5 +1611,5 @@ function downloadCSV(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
  a.download='Project-Presentation-Class5-9-Admin.csv';a.click();
 }
-tabs();showAdmin();updateGate();
+tabs();applyAdminMode();showAdmin();updateGate();checkAdminSet();
 </script></body></html>
