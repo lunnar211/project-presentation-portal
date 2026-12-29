@@ -46,13 +46,13 @@ td input{padding:6px;font-size:13px}td input[type=checkbox]{width:auto}</style><
 <div id="adminPanel" style="display:none">
 <p class="small ok">✅ Logged in as karkimadan48@gmail.com <button class="alt" onclick="adminLogout()">Logout</button></p>
 <div class="grid">
-<div><label>Class</label><select id="fClass" onchange="renderAdmin()"><option value="">All Classes</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
+<div><label>Class</label><select id="fClass" onchange="fillSections();renderAdmin()"><option value="">All Classes</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></div>
 <div><label>Status</label><select id="fStatus" onchange="renderAdmin()"><option value="">All Students</option><option value="completed">✅ Completed (Presentation + A4)</option><option value="gamma">Presentation Submitted (Link/File)</option><option value="file">📎 File Uploaded</option><option value="a4">A4 Project Submitted</option><option value="presented">Presentation Done</option><option value="not">❌ Not Submitted</option><option value="incomplete">⚠️ Incomplete</option></select></div>
 <div><label>Search name / roll / phone</label><input id="fSearch" oninput="renderAdmin()" placeholder="Search..."></div>
-<div><label>Section</label><input id="fSection" oninput="renderAdmin()" placeholder="Section name (optional)"></div></div>
-<p><button class="alt" onclick="downloadCSV()">⬇ Download Excel (CSV) — All Classes</button> <button class="alt" onclick="window.print()">🖨 Print</button></p>
+<div><label>Section</label><select id="fSection" onchange="renderAdmin()"><option value="">All Sections</option></select></div></div>
+<p><button onclick="downloadLedger()">📒 Download Ledger — Selected Class/Section</button> <button class="alt" onclick="downloadCSV()">⬇ Download Excel (CSV) — All Classes</button> <button class="alt" onclick="window.print()">🖨 Print</button></p><p class="small">📒 Ledger = who submitted list for school submission. First select Class and Section above, then press Download Ledger. Presentation link/file submitted = <b>10/10 marks auto</b> (right side last column).</p>
 <p class="small" id="adminSummary"></p>
-<div style="overflow-x:auto"><table><thead><tr><th>Class</th><th>Section</th><th>Roll</th><th>Name</th><th>Phone</th><th>Address</th><th>Topic</th><th>Gamma Link</th><th>📎 File / PDF</th><th>A4 Submitted</th><th>Presented</th><th>Project /10</th><th>Presentation /10</th><th>Total /20</th><th>Status</th></tr></thead><tbody id="adminRows"></tbody></table></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Class</th><th>Section</th><th>Roll</th><th>Name</th><th>Phone</th><th>Address</th><th>Topic</th><th>Gamma Link</th><th>📎 File / PDF</th><th>A4 Submitted</th><th>Presented</th><th>Project /10</th><th>Presentation /10</th><th>Total /20</th><th>Status</th><th>⭐ Presentation Marks (Auto)</th></tr></thead><tbody id="adminRows"></tbody></table></div>
 <details style="margin-top:12px"><summary><b>Change admin password</b></summary>
 <label>Current Password</label><input id="oldPass" type="password">
 <label>New Password</label><input id="newPass" type="password">
@@ -1495,7 +1495,7 @@ async function submitEntry(){
   if(chosen){payload.file={name:chosen.name,data:await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(chosen);})};}
   await api('/portal/submit',{method:'POST',body:JSON.stringify(payload)});
   const d=load();d[$('roll').value]={...(d[$('roll').value]||{}),link,title:payload.title,phone:payload.phone,address:payload.address,at:new Date().toISOString()};save(d);
-  $('msg').innerHTML='<span class="ok">✅ Submitted! '+(chosen?'File uploaded. ':'')+'Saved in central database. Your teacher can see it in admin.</span>';fileEl.value='';
+  $('msg').innerHTML='<span class="ok">✅ Submitted! '+(chosen?'File uploaded. ':'')+'Saved in central database. ⭐ Presentation Marks: 10/10 auto. Your teacher can see it in admin.</span>';fileEl.value='';
  }catch(e){
   $('msg').innerHTML='<span class="warn">❌ Not saved: '+esc(e.message)+'. Check internet / class code and submit again.</span>';
  }
@@ -1599,6 +1599,8 @@ async function setFieldAdmin(c,sec,roll,f,v){
 function hasPres(e){return !!(e.link||e.file)}
 function statusOf(e){return hasPres(e)&&e.a4?'✅ Completed':(!hasPres(e)&&!e.a4?'❌ Not submitted':'⚠️ Incomplete')}
 function esc(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function presMarks(e){return hasPres(e)?10:(e.sm!==undefined&&e.sm!==''?+e.sm:0)}
+function fillSections(){const fc=$('fClass').value,cur=$('fSection').value;let opts='<option value="">All Sections</option>';for(const c of Object.keys(DATA)){if(fc&&c!==fc)continue;for(const sec of DATA[c])opts+=`<option value="${esc(sec.section)}">Class ${c} — ${esc(sec.section)}</option>`;}$('fSection').innerHTML=opts;$('fSection').value=[...$('fSection').options].some(o=>o.value===cur)?cur:'';}
 function renderAdmin(){
  if(sessionStorage.getItem('pp_admin')!=='1')return;
  const fc=$('fClass').value,fs=$('fStatus').value,q=$('fSearch').value.trim().toLowerCase(),fsec=$('fSection').value.trim().toLowerCase();
@@ -1608,7 +1610,7 @@ function renderAdmin(){
   for(const s of sec.students){
    const e=d[s.roll]||{};total++;if(hasPres(e))gamma++;if(e.file)files++;if(e.a4)a4++;if(hasPres(e)&&e.a4)done++;if(e.presented)presented++;
    if(fc&&c!==fc)continue;
-   if(fsec&&!sec.section.toLowerCase().includes(fsec))continue;
+   if(fsec&&sec.section.toLowerCase()!==fsec)continue;
    if(fs==='completed'&&!(hasPres(e)&&e.a4))continue;
    if(fs==='gamma'&&!hasPres(e))continue;
    if(fs==='file'&&!e.file)continue;
@@ -1617,7 +1619,7 @@ function renderAdmin(){
    if(fs==='not'&&(hasPres(e)||e.a4))continue;
    if(fs==='incomplete'&&!((hasPres(e)||e.a4)&&!(hasPres(e)&&e.a4)))continue;
    if(q&&!(`${s.name} ${s.roll} ${e.phone||''}`.toLowerCase().includes(q)))continue;
-   shown++;const tot=(+e.pm||0)+(+e.sm||0);
+   shown++;const tot=(+e.pm||0)+presMarks(e);
    rows+=`<tr><td>${c}</td><td>${esc(sec.section)}</td><td>${s.roll}</td><td><b>${esc(s.name)}</b></td>
    <td><input value="${esc(e.phone||'')}" placeholder="Phone" onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'phone',this.value)"></td>
    <td><input value="${esc(e.address||'')}" placeholder="Address" onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'address',this.value)"></td>
@@ -1627,11 +1629,11 @@ function renderAdmin(){
    <td><input type="checkbox" ${e.a4?'checked':''} onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'a4',this.checked)"></td>
    <td><input type="checkbox" ${e.presented?'checked':''} onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'presented',this.checked)"></td>
    <td><input type="number" min="0" max="10" step="0.5" value="${e.pm??''}" onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'pm',this.value)"></td>
-   <td><input type="number" min="0" max="10" step="0.5" value="${e.sm??''}" onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'sm',this.value)"></td>
-   <td><b>${tot||''}</b></td><td>${statusOf(e)}</td></tr>`;
+   <td><input type="number" min="0" max="10" step="0.5" value="${hasPres(e)?10:(e.sm??'')}" ${hasPres(e)?'readonly title="Auto 10: presentation submitted"':''} onchange="setFieldAdmin('${c}','${sec.section}',${s.roll},'sm',this.value)"></td>
+   <td><b>${tot||''}</b></td><td>${statusOf(e)}</td><td style="text-align:center;font-size:18px"><b>${hasPres(e)?'⭐ 10/10':'—'}</b></td></tr>`;
   }
  }
- $('adminRows').innerHTML=rows||'<tr><td colspan="15">No student found.</td></tr>';
+ $('adminRows').innerHTML=rows||'<tr><td colspan="16">No student found.</td></tr>';
  $('adminSummary').textContent=`All classes: ${total} students · Presentation submitted: ${gamma} · Files uploaded: ${files} · A4 submitted: ${a4} · Presented: ${presented} · Completed: ${done} · Showing: ${shown}`;
 }
 async function adminFile(c,sec,roll,download){
@@ -1650,15 +1652,28 @@ async function adminDeleteFile(c,sec,roll){
  try{await api('/portal/admin/delete-file',{method:'POST',body:JSON.stringify({key:c+'|'+sec+'|'+roll})});fetchRemote();}
  catch(e){alert('Delete failed: '+e.message);}
 }
+function downloadLedger(){
+ if(sessionStorage.getItem('pp_admin')!=='1')return;
+ const fc=$('fClass').value,fsec=$('fSection').value;
+ let csv='S.N.,Class,Section,Roll,Name,Topic,Presentation Submitted (Link/File),File Name,Presentation Marks /10,A4 Project Submitted,Project Marks /10,Total /20,Status\n';
+ let n=0,sub=0;
+ for(const c of Object.keys(DATA)){if(fc&&c!==fc)continue;for(const sec of DATA[c]){if(fsec&&sec.section!==fsec)continue;
+  const dd=loadSec(c,sec.section);
+  for(const s of sec.students){const e=dd[s.roll]||{};n++;if(hasPres(e))sub++;
+   csv+=[n,c,`"${sec.section}"`,s.roll,`"${s.name}"`,`"${s.topic}"`,hasPres(e)?'Yes':'No',`"${e.file?e.file.name:''}"`,presMarks(e),e.a4?'Yes':'No',e.pm||'',(+e.pm||0)+presMarks(e)||'',`"${statusOf(e)}"`].join(',')+'\n';}}}
+ csv+=`\nTotal students,${n}\nPresentation submitted,${sub}\nNot submitted,${n-sub}\n`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
+ a.download='Ledger-'+(fc?'Class'+fc:'AllClasses')+(fsec?'-'+fsec.replace(/\s+/g,''):'')+'.csv';a.click();
+}
 function downloadCSV(){
  if(sessionStorage.getItem('pp_admin')!=='1')return;
  let csv='Class,Section,Roll,Name,Phone,Address,Topic,Gamma Link,Title,File Name,File Size KB,A4 Submitted,Presented,Project /10,Presentation /10,Total /20,Status\n';
  for(const c of Object.keys(DATA))for(const sec of DATA[c]){
   const dd=loadSec(c,sec.section);
   for(const s of sec.students){const e=dd[s.roll]||{};
-   csv+=[c,`"${sec.section}"`,s.roll,`"${s.name}"`,`"${e.phone||''}"`,`"${e.address||''}"`,`"${s.topic}"`,e.link||'',`"${e.title||''}"`,`"${e.file?e.file.name:''}"`,e.file?Math.round(e.file.size/1024):'',e.a4?'Yes':'No',e.presented?'Yes':'No',e.pm||'',e.sm||'',(+e.pm||0)+(+e.sm||0)||'',`"${statusOf(e)}"`].join(',')+'\n';}}
+   csv+=[c,`"${sec.section}"`,s.roll,`"${s.name}"`,`"${e.phone||''}"`,`"${e.address||''}"`,`"${s.topic}"`,e.link||'',`"${e.title||''}"`,`"${e.file?e.file.name:''}"`,e.file?Math.round(e.file.size/1024):'',e.a4?'Yes':'No',e.presented?'Yes':'No',e.pm||'',presMarks(e)||'',(+e.pm||0)+presMarks(e)||'',`"${statusOf(e)}"`].join(',')+'\n';}}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
  a.download='Project-Presentation-Class5-9-Admin.csv';a.click();
 }
-tabs();applyAdminMode();showAdmin();updateGate();checkAdminSet();
+tabs();fillSections();applyAdminMode();showAdmin();updateGate();checkAdminSet();
 </script></body></html>
